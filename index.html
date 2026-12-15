@@ -114,6 +114,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   <nav class="tabs">
     <button data-tab="scan" class="on"><i>📸</i>קבלה</button>
     <button data-tab="list"><i>🛒</i>רשימה</button>
+    <button data-tab="usage"><i>📦</i>צריכה</button>
     <button data-tab="report"><i>📊</i>דוח</button>
     <button data-tab="products"><i>🏷️</i>מוצרים</button>
     <button data-tab="receipts"><i>🧾</i>קבלות</button>
@@ -169,6 +170,31 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
         <button class="btn gray" id="liClear">🧹 נקה מסומנים</button>
         <button class="btn wa" id="liWa">💬 שלח את הרשימה</button>
       </div>
+    </div>
+  </section>
+
+  <section id="tab-usage" class="hide">
+    <div class="card">
+      <h2>📦 כמה אני קונה?</h2>
+      <div class="row">
+        <label style="flex:2;min-width:200px">מוצר או ברקוד<input id="uProd" list="bcList" placeholder="למשל: עגבניות"></label>
+        <label>מתאריך<input type="date" id="uFrom"></label>
+        <label>עד תאריך<input type="date" id="uTo"></label>
+      </div>
+      <div class="quick" id="uQuick">
+        <button data-q="30">חודש</button><button data-q="90">3 חודשים</button><button data-q="182">חצי שנה</button><button data-q="365">שנה</button><button data-q="all">הכול</button>
+      </div>
+      <div id="uPick" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="uOne"><div class="empty">בחר מוצר כדי לראות כמה ממנו אתה קונה 🍅</div></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">📋 צריכה של כל המוצרים בתקופה</h2>
+        <label style="flex:0 1 200px;min-width:150px">מיון<select id="uSort"><option value="spent">הכי הרבה כסף</option><option value="times">הכי הרבה פעמים</option><option value="chg">שינוי מהתקופה הקודמת</option><option value="name">שם</option></select></label>
+      </div>
+      <p id="uAllNote" style="margin:0 0 10px;font-size:14px;color:var(--muted)"></p>
+      <div class="row" style="gap:6px;margin-bottom:10px"><button class="btn green" id="uAllXls">📗 אקסל</button><button class="btn wa" id="uAllWa">💬 ווטסאפ</button></div>
+      <div class="scroll"><table class="tbl click stack" id="uAll"></table></div>
     </div>
   </section>
 
@@ -687,11 +713,81 @@ $("#keyDel").addEventListener("click",()=>{try{localStorage.removeItem(KEYK)}cat
 keyState();
 $("#setSave").addEventListener("click",()=>{CFG.budget=+$("#setBudget").value||0;CFG.alertPct=+$("#setPct").value||5;putCfg();toast("✅ נשמר")});
 
+/* ---------- דוח צריכה לפי מוצר ---------- */
+let uSel=null,uRangeSet=false;
+const fmtQ=(q,u)=>u==="ק״ג"?r2(q).toFixed(2)+" ק״ג":(Math.round(q*10)/10)+" יח׳";
+function waShare(title,t){openModal(`<h2 style="margin-top:0">💬 ${esc(title)}</h2><textarea rows="10" readonly id="waTxt"></textarea><div class="row" style="margin-top:10px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">💬 פתח בווטסאפ</a><button class="btn" id="waCopy">📋 העתק</button><button class="btn gray" data-close>סגור</button></div>`);
+  $("#waTxt").value=t;$("#waCopy").onclick=()=>navigator.clipboard.writeText(t).then(()=>toast("✅ הועתק"),()=>toast("סמן והעתק"))}
+function uRange(q){const t=today(),L=allLines();let f=L.length?L[0].date:t;if(q!=="all")f=addDays(t,-(+q)+1);$("#uFrom").value=f;$("#uTo").value=t;renderUsage()}
+$$("#uQuick button").forEach(b=>b.addEventListener("click",()=>uRange(b.dataset.q)));
+["#uFrom","#uTo"].forEach(x=>$(x).addEventListener("input",renderUsage));
+$("#uSort").addEventListener("change",renderUsage);
+$("#uProd").addEventListener("input",()=>{const v=$("#uProd").value.trim(),K=knownProducts();
+  if(!v){uSel=null;$("#uPick").innerHTML="";renderUsage();return}
+  const ex=K[v]||Object.values(K).find(x=>x.name===v);
+  if(ex){uSel=ex.bc;$("#uProd").value=ex.name;$("#uPick").innerHTML="";renderUsage();return}
+  const m=Object.values(K).filter(x=>x.name.includes(v)||x.bc.includes(v));
+  $("#uPick").innerHTML=m.length?`<p style="margin:0 0 6px;font-size:14px;color:var(--muted)">נמצאו ${m.length} מוצרים – בחר אחד:</p><div class="quick" style="margin:0">${m.slice(0,20).map(x=>`<button data-pbc="${esc(x.bc)}">${esc(x.name)}</button>`).join("")}</div>`:'<p style="margin:0;color:var(--muted)">לא נמצא מוצר כזה</p>';
+});
+$("#uPick").addEventListener("click",e=>{const b=e.target.closest("[data-pbc]");if(b){uSel=b.dataset.pbc;$("#uProd").value=knownProducts()[uSel].name;$("#uPick").innerHTML="";renderUsage()}});
+$("#uAll").addEventListener("click",e=>{const tr=e.target.closest("tr[data-bc]");if(tr){uSel=tr.dataset.bc;$("#uProd").value=knownProducts()[uSel].name;$("#uPick").innerHTML="";renderUsage();$("#uOne").scrollIntoView({behavior:"smooth"})}});
+function period(){const f=$("#uFrom").value,t=$("#uTo").value,d=Math.max(1,days(f,t)+1);return {f,t,d,pf:addDays(f,-d),pt:addDays(f,-1)}}
+function usageAll(){const P=period(),L=allLines(),cur=groupByProduct(L.filter(l=>l.date>=P.f&&l.date<=P.t)),prev={};
+  groupByProduct(L.filter(l=>l.date>=P.pf&&l.date<=P.pt)).forEach(g=>prev[g.bc]=g);
+  return cur.filter(g=>!skipItem(g.name)).map(g=>{const p=prev[g.bc];return {...g,perM:g.qty/(P.d/30.44),perW:g.qty/(P.d/7),prevQty:p?p.qty:0,chg:p&&p.qty?(g.qty-p.qty)/p.qty*100:null}})}
+function renderUsage(){
+  if(!$("#uFrom").value)return;
+  const P=period(),L=allLines(),firstDate=L.length?L[0].date:P.f;
+  // all products
+  const A=usageAll(),S={spent:(a,b)=>b.net-a.net,times:(a,b)=>b.times-a.times,chg:(a,b)=>Math.abs(b.chg??0)-Math.abs(a.chg??0),name:(a,b)=>a.name.localeCompare(b.name,"he")};
+  A.sort(S[$("#uSort").value]);
+  $("#uAllNote").textContent=`${fmtD(P.f)} עד ${fmtD(P.t)} · ${P.d} ימים · ${A.length} מוצרים · ${money(A.reduce((s,g)=>s+g.net,0))}`+(P.pf<firstDate?" · (לתקופה הקודמת אין עדיין נתונים מלאים)":"");
+  $("#uAll").innerHTML=A.length?`<thead><tr><th>מוצר</th><th>כמות</th><th>בחודש</th><th>בשבוע</th><th>קניות</th><th>הוצאה</th><th>מול תקופה קודמת</th></tr></thead><tbody>`+
+    A.map(g=>`<tr data-bc="${esc(g.bc)}"><td><b>${esc(g.name)}</b><br><span class="bc">${esc(g.bc)}</span></td><td><b>${fmtQ(g.qty,g.unit)}</b></td><td>${fmtQ(g.perM,g.unit)}</td><td>${fmtQ(g.perW,g.unit)}</td><td>${g.times}</td><td>${money(g.net)}</td><td>${g.chg===null?(g.prevQty?"":"<span style='color:var(--muted)'>חדש</span>"):`<span class="${g.chg>0?"up":"down"}">${g.chg>0?"▲":"▼"} ${Math.abs(g.chg).toFixed(0)}%</span>`}</td></tr>`).join("")+"</tbody>"
+    :'<tr><td class="empty">אין קניות בתקופה הזאת</td></tr>';
+  // one product
+  if(!uSel){$("#uOne").innerHTML='<div class="empty">בחר מוצר למעלה, או לחץ על מוצר ברשימה למטה 🍅</div>';return}
+  const all=L.filter(l=>l.bc===uSel),X=all.filter(l=>l.date>=P.f&&l.date<=P.t),PX=all.filter(l=>l.date>=P.pf&&l.date<=P.pt);
+  const name=all.length?all[all.length-1].name:"",unit=all.length?all[all.length-1].unit:"יח׳";
+  if(!X.length){$("#uOne").innerHTML=`<h2>🔎 ${esc(name)}</h2><div class="empty">לא קנית את המוצר הזה בתקופה שבחרת.${all.length?" קנייה אחרונה: "+fmtD(all[all.length-1].date):""}</div>`;return}
+  const qty=X.reduce((s,l)=>s+(+l.qty),0),net=X.reduce((s,l)=>s+lineNet(l),0),disc=X.reduce((s,l)=>s+(+l.disc||0),0),dates=[...new Set(X.map(l=>l.date))].sort();
+  const pr=X.map(l=>+l.price),avgP=qty?X.reduce((s,l)=>s+l.qty*l.price,0)/qty:0,pq=PX.reduce((s,l)=>s+(+l.qty),0),pn=PX.reduce((s,l)=>s+lineNet(l),0);
+  const every=dates.length>1?Math.round(days(dates[0],dates[dates.length-1])/(dates.length-1)):null;
+  const chg=pq?(qty-pq)/pq*100:null,chgN=pn?(net-pn)/pn*100:null;
+  const m={};X.forEach(l=>{const k=l.date.slice(0,7);m[k]=m[k]||{q:0,n:0};m[k].q+=+l.qty;m[k].n+=lineNet(l)});const ks=Object.keys(m).sort(),mx=Math.max(...ks.map(k=>m[k].q));
+  const ins=[];
+  ins.push(`בתקופה הזאת קנית <b>${fmtQ(qty,unit)}</b> ${esc(name)} ב־<b>${dates.length}</b> קניות, ושילמת <b>${money(net)}</b>.`);
+  ins.push(`זה בממוצע <b>${fmtQ(qty/(P.d/30.44),unit)}</b> בחודש (כ־${money(net/(P.d/30.44))}), או <b>${fmtQ(qty/(P.d/7),unit)}</b> בשבוע.`);
+  if(every)ins.push(`אתה קונה אותו בערך <b>כל ${every} ימים</b>, בכל פעם כ־${fmtQ(qty/dates.length,unit)}.`);
+  if(Math.max(...pr)!==Math.min(...pr))ins.push(`המחיר נע בין ${money(Math.min(...pr))} ל־${money(Math.max(...pr))}${unit==="ק״ג"?" לק״ג":""}. הכי זול: ${fmtD(X.find(l=>+l.price===Math.min(...pr)).date)}.`);
+  if(chg!==null)ins.push(`לעומת ${P.d} הימים שלפני כן: כמות <span class="${chg>0?"up":"down"}">${chg>0?"▲":"▼"} ${Math.abs(chg).toFixed(0)}%</span>, הוצאה <span class="${chgN>0?"up":"down"}">${chgN>0?"▲":"▼"} ${Math.abs(chgN).toFixed(0)}%</span>.`);
+  else if(P.pf>=firstDate)ins.push(`בתקופה שלפני כן (${fmtD(P.pf)}–${fmtD(P.pt)}) לא קנית את המוצר הזה.`);
+  if(disc)ins.push(`חסכת ${money(disc)} בהנחות 🎁`);
+  $("#uOne").innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🔎 ${esc(name)}</h2><span class="bc">${esc(uSel)}</span></div>
+    <div class="kpis"><div class="kpi k1"><span>כמות כוללת</span><b>${fmtQ(qty,unit)}</b></div><div class="kpi k2"><span>הוצאה</span><b>${money(net)}</b></div>
+    <div class="kpi k3"><span>בממוצע לחודש</span><b>${fmtQ(qty/(P.d/30.44),unit)}</b></div><div class="kpi k4"><span>מחיר ממוצע${unit==="ק״ג"?" לק״ג":""}</span><b>${money(avgP)}</b></div></div>
+    <div style="background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:12px;line-height:1.8">${ins.map(x=>"• "+x).join("<br>")}</div>
+    ${ks.length>1?`<h3 style="margin:16px 0 6px">📅 לפי חודש</h3>`+ks.map(k=>{const[y,mo]=k.split("-");return `<div class="bar"><div class="n">${new Date(+y,+mo-1,1).toLocaleDateString("he-IL",{month:"short",year:"2-digit"})}</div><div class="t"><div class="f" style="width:${m[k].q/mx*100}%;background:#e64578"></div></div><div class="v">${fmtQ(m[k].q,unit)}<br><span style="font-size:12px;font-weight:400">${money(m[k].n)}</span></div></div>`}).join(""):""}
+    <h3 style="margin:16px 0 6px">🧾 כל הקניות בתקופה</h3>
+    <table class="tbl stack"><thead><tr><th>תאריך</th><th>חנות</th><th>כמות</th><th>מחיר</th><th>שולם</th></tr></thead><tbody>${X.slice().reverse().map(l=>`<tr><td>${fmtD(l.date)}</td><td>${esc(l.store)}</td><td>${fmtQ(+l.qty,l.unit)}</td><td>${money(l.price)}</td><td><b>${money(lineNet(l))}</b></td></tr>`).join("")}</tbody></table>
+    <div class="row" style="gap:6px;margin-top:12px"><button class="btn green" id="uOneXls">📗 אקסל</button><button class="btn wa" id="uOneWa">💬 ווטסאפ</button><button class="btn" id="uOneGraph">📈 גרף מחיר</button></div>`;
+  $("#uOneGraph").onclick=()=>showProduct(uSel);
+  const plain=ins.map(x=>"• "+x.replace(/<[^>]+>/g,"")).join("\n");
+  $("#uOneXls").onclick=()=>xlsx([{name:"סיכום",title:`צריכה: ${name} (${uSel}) ${fmtD(P.f)} עד ${fmtD(P.t)}`,head:["נתון","ערך"],rows:[["כמות כוללת",fmtQ(qty,unit)],["הוצאה",r2(net)],["מספר קניות",dates.length],["ממוצע לחודש",fmtQ(qty/(P.d/30.44),unit)],["ממוצע לשבוע",fmtQ(qty/(P.d/7),unit)],["כל כמה ימים",every||"—"],["מחיר ממוצע",r2(avgP)],["מחיר מינימלי",Math.min(...pr)],["מחיר מקסימלי",Math.max(...pr)],["הנחות",r2(disc)],["שינוי כמות מול תקופה קודמת",chg===null?"—":chg.toFixed(0)+"%"]]},
+    {name:"קניות",title:name,head:["תאריך","חנות","ברקוד","כמות","יחידה","מחיר","הנחה","שולם"],rows:X.map(l=>[fmtD(l.date),l.store,l.bc,+l.qty,l.unit,+l.price,+(l.disc||0),lineNet(l)])}],"צריכה "+name);
+  $("#uOneWa").onclick=()=>waShare("דוח צריכה",`📦 *צריכה: ${name}*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n\n${plain}`);
+}
+$("#uAllXls").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a,b)=>b.net-a.net);
+  xlsx([{name:"צריכה",title:`צריכה לפי מוצר ${fmtD(P.f)} עד ${fmtD(P.t)} (${P.d} ימים)`,head:["ברקוד","מוצר","קטגוריה","כמות","יחידה","ממוצע לחודש","ממוצע לשבוע","קניות","הוצאה","כמות בתקופה הקודמת","שינוי %"],
+    rows:A.map(g=>[g.bc,g.name,g.cat,r2(g.qty),g.unit,r2(g.perM),r2(g.perW),g.times,r2(g.net),r2(g.prevQty),g.chg===null?"":Math.round(g.chg)])}],"צריכה לפי מוצר "+P.f+" עד "+P.t)});
+$("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a,b)=>b.net-a.net);
+  waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
+
 /* ---------- הפעלה ---------- */
 function renderAll(){fillLists();if(!rangeSet&&RECS.length){rangeSet=true;setRange("all")}else renderReport();renderProducts();renderReceipts();
-  renderBudget();renderRises();renderMonths();renderTopYear();renderDeposits();renderStoreCmp();renderList();
+  if(!uRangeSet&&RECS.length){uRangeSet=true;uRange("all")}else renderUsage();renderBudget();renderRises();renderMonths();renderTopYear();renderDeposits();renderStoreCmp();renderList();
   if(document.activeElement!==$("#setBudget"))$("#setBudget").value=CFG.budget||"";if(document.activeElement!==$("#setPct"))$("#setPct").value=CFG.alertPct||5}
-$("#nDate").value=today();addLine();setRange("all");
+$("#nDate").value=today();addLine();setRange("all");$("#uFrom").value=today();$("#uTo").value=today();
 initStore();
 use("sample").then(async s=>{sample=s;if(s){try{aiImages=!!(await s.limits()).images}catch(e){aiImages=false}}
   const own=!(s&&aiImages);$("#keyCard").classList.toggle("hide",!own);
