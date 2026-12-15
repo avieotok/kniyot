@@ -125,7 +125,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
     <div class="card scan">
       <h2>📸 צלם את הקבלה</h2>
       <p>קבלה ארוכה? צלם אותה בכמה חלקים ובחר את כל התמונות יחד.</p>
-      <label class="bigbtn" id="pickLbl">📷 בחירת תמונות<input type="file" id="pick" accept="image/*" multiple class="hide"></label>
+      <div class="row" style="justify-content:center;gap:10px">
+        <label class="bigbtn">📷 צלם<input type="file" id="cam" accept="image/*" capture="environment" class="hide"></label>
+        <label class="bigbtn" style="background:#fff">🖼️ מהגלריה<input type="file" id="pick" accept="image/*" multiple class="hide"></label>
+      </div>
       <div class="thumbs" id="thumbs"></div>
       <div id="scanWrap" class="hide" style="margin-top:14px">
         <button class="btn orange" id="scanBtn" style="font-size:17px">🤖 נתח את הקבלה</button>
@@ -226,6 +229,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   <section id="tab-receipts" class="hide"><div class="card"><h2>🧾 כל הקבלות</h2><div id="recList"></div></div></section>
 
   <section id="tab-settings" class="hide">
+    <div class="card hide" id="keyCard" style="border:3px solid #3a86ff">
+      <h2>🔑 מפתח לניתוח קבלות</h2>
+      <p style="margin-top:0;font-size:14px">כדי לנתח קבלות בלי להיכנס ל־Claude, מכניסים כאן פעם אחת מפתח API מ־console.anthropic.com. המפתח נשמר רק בטלפון הזה ולא עולה ל־GitHub.</p>
+      <div class="row"><label style="flex:3">מפתח API<input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" style="direction:ltr"></label>
+        <button class="btn green" id="keySave">💾 שמור</button><button class="btn gray" id="keyDel">🗑️ מחק</button></div>
+      <p id="keyState" style="margin:8px 0 0;font-weight:600"></p>
+    </div>
     <div class="card">
       <h2>🎯 הגדרות</h2>
       <div class="row">
@@ -437,25 +447,40 @@ ${known.length?"Known products (barcode → name | category). Reuse exactly thes
 function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
   img.onload=()=>{const M=2000,s=Math.min(1,M/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.88)};img.onerror=rej;img.src=u})}
-$("#pick").addEventListener("change",async e=>{
+async function onPhotos(e){
   const files=[...e.target.files];e.target.value="";if(!files.length)return;
   for(const f of files){try{photos.push(await shrink(f))}catch(x){toast("⚠️ לא הצלחתי לפתוח תמונה")}}
   $("#thumbs").innerHTML="";photos.forEach(b=>{const i=document.createElement("img");i.src=URL.createObjectURL(b);i.alt="";$("#thumbs").appendChild(i)});
-  $("#scanWrap").classList.toggle("hide",!photos.length);$("#pickLbl").firstChild.textContent="➕ עוד תמונות";
-  $("#scanMsg").textContent=photos.length+" תמונות מוכנות";
-});
-$("#clearPick").addEventListener("click",()=>{photos=[];$("#thumbs").innerHTML="";$("#scanWrap").classList.add("hide");$("#scanMsg").textContent="";$("#pickLbl").firstChild.textContent="📷 בחירת תמונות"});
+  $("#scanWrap").classList.toggle("hide",!photos.length);
+  $("#scanMsg").textContent=photos.length+(photos.length===1?" תמונה מוכנה – אפשר לצלם עוד חלק":" תמונות מוכנות");
+}
+$("#pick").addEventListener("change",onPhotos);$("#cam").addEventListener("change",onPhotos);
+$("#clearPick").addEventListener("click",()=>{photos=[];$("#thumbs").innerHTML="";$("#scanWrap").classList.add("hide");$("#scanMsg").textContent=""});
+/* מפתח API – נשמר רק בטלפון הזה */
+const KEYK=KEY+"_apikey";
+function getKey(){try{return localStorage.getItem(KEYK)||""}catch(e){return ""}}
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]);f.readAsDataURL(b)});
+async function apiRead(prompt,blobs,key){
+  const content=[];for(const b of blobs)content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:await b64(b)}});
+  content.push({type:"text",text:prompt});
+  let r;try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:8000,messages:[{role:"user",content}]})})}catch(e){throw {api:"⚠️ אין חיבור לאינטרנט"}}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw {api:r.status===401?"⚠️ המפתח לא תקין – בדוק אותו בלשונית ⚙️ עוד":r.status===429?"⏳ יותר מדי בקשות – נסה שוב בעוד דקה":/credit|billing/i.test(JSON.stringify(j))?"💳 נגמר הקרדיט בחשבון ה־API – טען קרדיט ב־console.anthropic.com":"⚠️ שגיאה מהשרת ("+r.status+")"};
+  return (j.content||[]).map(c=>c.text||"").join("");
+}
 $("#scanBtn").addEventListener("click",async()=>{
-  if(!sample||!aiImages){$("#scanMsg").textContent="⚠️ הניתוח האוטומטי עובד רק כשהאפליקציה פתוחה בתוך Claude.";return}
+  const useSample=sample&&aiImages,key=getKey();
+  if(!useSample&&!key){$("#scanMsg").textContent="⚠️ כדי לנתח קבלות כאן צריך להכניס מפתח API בלשונית ⚙️ עוד.";return}
   const btn=$("#scanBtn");btn.disabled=true;$("#scanMsg").innerHTML='<span class="spin"></span> Claude קורא את הקבלה… זה לוקח כחצי דקה';
   const K={};allLines().forEach(l=>K[l.bc]=l.name+" | "+l.cat);
   const known=Object.entries(K).slice(-400).map(([b,v])=>b+" → "+v);
   try{
-    const out=await sample(PROMPT(known),{images:photos,modelTier:"complex",cache:false});
-    const m=out.text.match(/\{[\s\S]*\}/);if(!m)throw {message:"no json"};
+    const text=useSample?(await sample(PROMPT(known),{images:photos,modelTier:"complex",cache:false})).text:await apiRead(PROMPT(known),photos,key);
+    const m=text.match(/\{[\s\S]*\}/);if(!m)throw {message:"no json"};
     preview(JSON.parse(m[0]));$("#scanMsg").textContent="";
   }catch(e){
-    $("#scanMsg").textContent=e&&e.code==="rate_limited"?"⏳ יותר מדי בקשות – נסה שוב בעוד דקה":e&&e.code==="not_granted"?"⚠️ צריך לאשר ל־Claude לקרוא את התמונות":"⚠️ לא הצלחתי לקרוא את הקבלה. נסה תמונות חדות יותר, ישרות ובתאורה טובה.";
+    $("#scanMsg").textContent=e&&e.code==="rate_limited"?"⏳ יותר מדי בקשות – נסה שוב בעוד דקה":e&&e.code==="not_granted"?"⚠️ צריך לאשר ל־Claude לקרוא את התמונות":e&&e.api?e.api:"⚠️ לא הצלחתי לקרוא את הקבלה. נסה תמונות חדות יותר, ישרות ובתאורה טובה.";
   }finally{btn.disabled=false}
 });
 function preview(d){
@@ -656,6 +681,10 @@ $("#liWa").addEventListener("click",()=>{const L=LIST.filter(x=>!x.done);if(!L.l
   $("#waTxt").value=t;$("#waCopy").onclick=()=>navigator.clipboard.writeText(t).then(()=>toast("✅ הועתק"),()=>toast("סמן והעתק"))});
 
 /* ---------- הגדרות ---------- */
+function keyState(){const k=getKey();$("#keyState").textContent=k?"✅ יש מפתח שמור ("+k.slice(0,10)+"…)":"אין מפתח שמור"}
+$("#keySave").addEventListener("click",()=>{const v=$("#apiKey").value.trim();if(!/^sk-ant-/.test(v))return toast("המפתח צריך להתחיל ב־sk-ant-");try{localStorage.setItem(KEYK,v)}catch(e){return toast("⚠️ לא הצלחתי לשמור")}$("#apiKey").value="";keyState();toast("✅ המפתח נשמר");$("#scanMsg").textContent=""});
+$("#keyDel").addEventListener("click",()=>{try{localStorage.removeItem(KEYK)}catch(e){}keyState()});
+keyState();
 $("#setSave").addEventListener("click",()=>{CFG.budget=+$("#setBudget").value||0;CFG.alertPct=+$("#setPct").value||5;putCfg();toast("✅ נשמר")});
 
 /* ---------- הפעלה ---------- */
@@ -665,7 +694,8 @@ function renderAll(){fillLists();if(!rangeSet&&RECS.length){rangeSet=true;setRan
 $("#nDate").value=today();addLine();setRange("all");
 initStore();
 use("sample").then(async s=>{sample=s;if(s){try{aiImages=!!(await s.limits()).images}catch(e){aiImages=false}}
-  if(!s||!aiImages)$("#scanMsg").textContent=inClaude?"":"💡 צילום וניתוח אוטומטי עובדים כשהאפליקציה פתוחה בתוך Claude. כאן אפשר להזין ידנית או להדביק קוד."});
+  const own=!(s&&aiImages);$("#keyCard").classList.toggle("hide",!own);
+  if(own&&!getKey())$("#scanMsg").textContent="💡 כדי שהניתוח יעבוד כאן – הכנס מפתח API בלשונית ⚙️ עוד (פעם אחת בלבד)."});
 use("downloads").then(d=>downloads=d);
 use("assets").then(a=>assets=a);
 }
