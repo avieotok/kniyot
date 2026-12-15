@@ -703,9 +703,9 @@ $("#liAdd").addEventListener("click",()=>{const v=$("#liNew").value.trim();if(!v
 /* ---------- סריקת ברקוד ---------- */
 let QR=null,qrLib=null,lastCode="",lastAt=0;
 function loadQr(){if(qrLib)return qrLib;qrLib=new Promise((res,rej)=>{if(window.Html5Qrcode)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";sc.onload=()=>res();sc.onerror=()=>{qrLib=null;rej()};document.head.appendChild(sc)});return qrLib}
-const BC_FORMATS=()=>{const F=window.Html5QrcodeSupportedFormats;return F?[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF]:undefined};
+const BC_FORMATS=()=>{const F=window.Html5QrcodeSupportedFormats;return F?[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.UPC_EAN_EXTENSION,F.CODE_128,F.CODE_39,F.CODE_93,F.ITF,F.CODABAR,F.RSS_14,F.RSS_EXPANDED,F.QR_CODE,F.DATA_MATRIX,F.PDF_417,F.AZTEC].filter(x=>x!==undefined):undefined};
 function onBarcode(code){
-  code=String(code).trim();const K=knownProducts();
+  code=String(code).trim();const g=code.match(/(?:^|\(|\x1d|\]d2)01\)?(\d{14})/);if(g)code=g[1];if(/^\d{14}$/.test(code)&&code[0]==="0")code=code.slice(1);const K=knownProducts();
   let p=K[code]||K[code.replace(/^0+/,"")]||Object.values(K).find(x=>x.bc.replace(/^0+/,"")===code.replace(/^0+/,""));
   if(p){const was=LIST.some(x=>!x.done&&x.bc===p.bc);addToList(p.name,p.bc);putList();
     const msg=was?`ℹ️ ${p.name} כבר ברשימה`:`✅ נוסף: ${p.name}`;toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
@@ -718,12 +718,41 @@ function onBarcode(code){
   return false;
 }
 async function stopLive(){if(QR){const q=QR;QR=null;try{await q.stop()}catch(e){}try{q.clear()}catch(e){}}}
+let zxLib=null;
+function loadZx(){if(zxLib)return zxLib;zxLib=new Promise((res,rej)=>{if(window.ZXing)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js";sc.onload=()=>res();sc.onerror=()=>{zxLib=null;rej()};document.head.appendChild(sc)});return zxLib}
+/* פענוח חזק: כל סוגי הברקודים, כמה גדלים, סיבובים וחיתוכים */
+async function decodeImage(file){
+  const Z=ZXing,F=Z.BarcodeFormat,hints=new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.UPC_EAN_EXTENSION,F.CODE_128,F.CODE_39,F.CODE_93,F.ITF,F.CODABAR,F.RSS_14,F.RSS_EXPANDED,F.QR_CODE,F.DATA_MATRIX,F.PDF_417,F.AZTEC]);
+  hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  const reader=new Z.MultiFormatReader();reader.setHints(hints);
+  const img=await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=rej;i.src=u});
+  const W=img.naturalWidth,H=img.naturalHeight,tries=[];
+  for(const maxS of [1000,1600,700,2200])for(const rot of [0,90,180,270])for(const crop of [[0,0,1,1],[0,.35,1,.65],[0,.5,1,.5],[0,.25,1,.5],[.1,.6,.8,.4]])tries.push({maxS,rot,crop});
+  let n=0;
+  for(const t of tries){
+    const [cx,cy,cw,ch]=t.crop,sw=W*cw,sh=H*ch,sc=Math.min(1,t.maxS/Math.max(sw,sh))*(t.maxS>1600?1.4:1),side=t.rot%180;
+    const c=document.createElement("canvas");c.width=Math.round((side?sh:sw)*sc);c.height=Math.round((side?sw:sh)*sc);
+    const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.6)";x.translate(c.width/2,c.height/2);x.rotate(t.rot*Math.PI/180);x.drawImage(img,W*cx,H*cy,sw,sh,-sw*sc/2,-sh*sc/2,sw*sc,sh*sc);
+    for(const Bin of [Z.HybridBinarizer,Z.GlobalHistogramBinarizer]){try{return reader.decode(new Z.BinaryBitmap(new Bin(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){}}
+    if(++n%4===0)await new Promise(r=>setTimeout(r,0));
+  }
+  return null;
+}
+/* גיבוי: Claude קורא את המספרים שמודפסים מתחת לברקוד */
+async function aiBarcode(file){
+  const useSample=sample&&aiImages,key=getKey();if(!useSample&&!key)return null;
+  const blob=await shrink(file),q='Read the product barcode number printed under the barcode lines in this photo (usually 13 digits, EAN-13, often starting with 729). Reply with ONLY the digits, nothing else. If you cannot see one, reply NONE.';
+  try{const t=useSample?(await sample(q,{images:[blob],modelTier:"quick",cache:false})).text:await apiRead(q,[blob],key);const m=String(t).replace(/\s/g,"").match(/\d{8,14}/);return m?m[0]:null}catch(e){return null}
+}
 async function scanPhoto(file){
-  try{await loadQr()}catch(e){return toast("⚠️ אין חיבור לטעינת הסורק")}
-  const holder=document.createElement("div");holder.id="qrTmp";holder.style.display="none";document.body.appendChild(holder);
-  try{const q=new Html5Qrcode("qrTmp",{formatsToSupport:BC_FORMATS(),verbose:false});const code=await q.scanFile(file,false);q.clear();onBarcode(code)}
-  catch(e){openModal(`<h2 style="margin-top:0">😕 לא מצאתי ברקוד בתמונה</h2><p>טיפים: צלם מקרוב (כ־15 ס״מ), שהברקוד יהיה ישר, חד ובאור טוב.</p><div class="row"><button class="btn" id="again">📷 נסה שוב</button><button class="btn gray" data-close>סגור</button></div>`);$("#again").onclick=()=>{closeModal();$("#bcPhoto").click()}}
-  finally{holder.remove()}
+  openModal('<div class="empty"><span class="spin" style="border-color:#8338ec;border-top-color:transparent"></span><br><br>מחפש ברקוד בתמונה…</div>');
+  let code=null;
+  try{await loadZx();code=await decodeImage(file)}catch(e){}
+  if(!code){$("#modalBox").innerHTML='<div class="empty"><span class="spin" style="border-color:#8338ec;border-top-color:transparent"></span><br><br>🤖 מבקש מ־Claude לקרוא את המספר…</div>';code=await aiBarcode(file)}
+  closeModal();
+  if(code){onBarcode(code);return}
+  openModal(`<h2 style="margin-top:0">😕 לא מצאתי ברקוד בתמונה</h2><p>טיפים: צלם מקרוב (כ־15 ס״מ), שהברקוד יהיה ישר, חד ובאור טוב. אפשר גם להקליד את המספר שמתחת לפסים.</p><div class="row"><button class="btn" id="again">📷 נסה שוב</button><button class="btn gray" data-close>סגור</button></div>`);$("#again").onclick=()=>{closeModal();$("#bcPhoto").click()};
 }
 $("#bcPhoto").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)scanPhoto(f)});
 $("#scanBc").addEventListener("click",async()=>{
@@ -736,7 +765,7 @@ $("#scanBc").addEventListener("click",async()=>{
     <p style="text-align:center;margin:0"><button class="btn small orange" id="qrPhoto">📸 לא עובד? צלם תמונה</button></p>`);
   const close=async()=>{await stopLive();closeModal()};
   $("#qrClose").onclick=close;$("#qrPhoto").onclick=async()=>{await close();$("#bcPhoto").click()};
-  try{QR=new Html5Qrcode("qrBox",{formatsToSupport:BC_FORMATS(),verbose:false});
+  try{QR=new Html5Qrcode("qrBox",{formatsToSupport:BC_FORMATS(),verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
     await QR.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.min(w*.9,320),height:Math.min(h*.5,140)})},code=>{
       const now=Date.now();if(code===lastCode&&now-lastAt<3000)return;lastCode=code;lastAt=now;
       if(navigator.vibrate)navigator.vibrate(80);onBarcode(code)},()=>{});
