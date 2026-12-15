@@ -252,13 +252,18 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
       <p style="font-size:13px;color:var(--muted);margin:10px 0">לחץ על מוצר לגרף המחירים שלו 📈</p>
       <div class="scroll"><table class="tbl click stack" id="prodTbl"></table></div>
     </div>
-    <div class="card" style="border:3px solid #14a89b"><h2>💡 איפה הייתי חוסך?</h2><div id="chainSave"></div></div>
+    <div class="card" style="border:3px solid #14a89b"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">💡 איפה הייתי חוסך?</h2><button class="btn green small" id="pdbBtn2">🔄 עדכן מחירים</button></div><div id="chainSave"></div></div>
     <div class="card"><h2>🏪 השוואת חנויות</h2><div id="storeCmp"></div></div>
   </section>
 
   <section id="tab-receipts" class="hide"><div class="card"><h2>🧾 כל הקבלות</h2><div id="recList"></div></div></section>
 
   <section id="tab-settings" class="hide">
+    <div class="card" style="border:3px solid #14a89b">
+      <h2>🔄 מחירי הרשתות</h2>
+      <p id="pdbInfo" style="margin:0 0 10px"></p>
+      <button class="btn green" id="pdbBtn" style="width:100%;font-size:17px">🔄 עדכן מחירים</button>
+    </div>
     <div class="card hide" id="keyCard" style="border:3px solid #3a86ff">
       <h2>🔑 מפתח לניתוח קבלות</h2>
       <p style="margin-top:0;font-size:14px">כדי לנתח קבלות בלי להיכנס ל־Claude, מכניסים כאן פעם אחת מפתח API מ־console.anthropic.com. המפתח נשמר רק בטלפון הזה ולא עולה ל־GitHub.</p>
@@ -672,7 +677,7 @@ function renderChainSave(){
   rows.sort((a,b)=>b.save-a.save);
   $("#chainSave").innerHTML=rows.length?`<p style="margin:0 0 10px">מצאתי <b>${rows.length}</b> מהמוצרים שלך במאגר של ${PDB.chains.map(c=>esc(c.split(" –")[0])).join(" ו")}. על הקנייה האחרונה שלהם שילמת <b>${money(mine)}</b>; במחיר הכי זול היו עולים <b class="down">${money(best)}</b> – חיסכון של <b class="down">${money(mine-best)}</b> (${mine?((mine-best)/mine*100).toFixed(0):0}%).</p>
     <div class="scroll"><table class="tbl click stack"><thead><tr><th>מוצר</th><th>שילמתי</th><th>הכי זול</th><th>חיסכון</th></tr></thead><tbody>${rows.slice(0,40).map(r=>`<tr data-bc="${esc(r.bc)}"><td>${esc(r.name)}</td><td>${money(r.my)}</td><td class="${r.best<r.my-0.05?"down":""}">${money(r.best)}<br><span class="bc">${esc(r.chain.split(" –")[0])}</span></td><td class="${r.save>0.05?"down":""}"><b>${r.save>0.05?money(r.save):"—"}</b></td></tr>`).join("")}</tbody></table></div>
-    <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">המחירים מקבצי שקיפות המחירים מ־${esc(PDB.v.split("-").reverse().join("/"))}, בלי מבצעים ומועדון. ירקות ופירות שנשקלים לא נכללים.</p>`
+    <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">המחירים מקבצי שקיפות המחירים מ־${esc(pdbLabel(PDB))}, בלי מבצעים ומועדון. ירקות ופירות שנשקלים לא נכללים.</p>`
     :'<div class="empty">אף אחד מהמוצרים שלך עוד לא נמצא במאגר</div>';
 }
 $("#chainSave").addEventListener("click",e=>{const tr=e.target.closest("tr[data-bc]");if(tr)showProduct(tr.dataset.bc)});
@@ -732,7 +737,24 @@ function loadQr(){if(qrLib)return qrLib;qrLib=new Promise((res,rej)=>{if(window.
 const BC_FORMATS=()=>{const F=window.Html5QrcodeSupportedFormats;return F?[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.UPC_EAN_EXTENSION,F.CODE_128,F.CODE_39,F.CODE_93,F.ITF,F.CODABAR,F.RSS_14,F.RSS_EXPANDED,F.QR_CODE,F.DATA_MATRIX,F.PDF_417,F.AZTEC].filter(x=>x!==undefined):undefined};
 /* ---------- מאגר המוצרים של הרשתות ---------- */
 let PDB=null;
-fetch("products.json").then(r=>r.ok?r.json():null).then(d=>{if(d&&d.items){PDB=d;renderAll()}}).catch(()=>{});
+const pdbStamp=d=>d?(d.v||"")+" "+(d.t||""):"";
+const pdbLabel=d=>d?`${d.v.split("-").reverse().join("/")}${d.t?" בשעה "+d.t:""}`:"";
+function loadPdb(bust){return fetch("products.json"+(bust?"?t="+Date.now():""),bust?{cache:"no-store"}:{}).then(r=>r.ok?r.json():null).catch(()=>null)}
+loadPdb(false).then(d=>{if(d&&d.items){PDB=d;renderAll()}});
+function renderPdbInfo(){const el=$("#pdbInfo");if(!el)return;
+  el.innerHTML=PDB?`המחירים מתאריך <b>${esc(pdbLabel(PDB))}</b> · ${Object.keys(PDB.items).length.toLocaleString("he-IL")} מוצרים<br><span style="font-size:14px;color:var(--muted)">${PDB.chains.map(esc).join(" · ")}</span>${inClaude?"":'<br><span style="font-size:14px;color:var(--muted)">לפני קניות – לחץ על הכפתור כדי לקבל מחירים של היום.</span>'}`:"טוען את מאגר המחירים…"}
+async function refreshPrices(btn){
+  const old=btn.textContent;btn.disabled=true;btn.innerHTML='<span class="spin"></span> בודק…';
+  const d=await loadPdb(true);btn.disabled=false;btn.textContent=old;
+  if(d&&d.items&&pdbStamp(d)>pdbStamp(PDB)){PDB=d;renderAll();toast("✅ המחירים עודכנו: "+pdbLabel(d));return}
+  if(!d){toast("⚠️ אין חיבור – נסה שוב");return}
+  if(inClaude){openModal(`<h2 style="margin-top:0">🔄 עדכון מחירים</h2><p>המחירים כאן מתאריך <b>${esc(pdbLabel(PDB))}</b>.</p><p>בגרסה שבתוך Claude, כתוב לי בצ׳אט <b>"עדכן מחירים"</b> ואוריד קבצים חדשים מהרשתות.</p><button class="btn" data-close style="width:100%">הבנתי</button>`);return}
+  openModal(`<h2 style="margin-top:0">🔄 עדכון מחירים</h2><p>המחירים באפליקציה מתאריך <b>${esc(pdbLabel(PDB))}</b>. כדי להוריד מחירים של היום:</p>
+    <ol style="padding-inline-start:20px;line-height:1.8;margin:0 0 12px"><li>לחץ על הכפתור הירוק למטה (נפתח GitHub)</li><li>לחץ <b>Run workflow</b> ואז שוב <b>Run workflow</b></li><li>חכה 2–3 דקות, חזור לכאן ולחץ שוב <b>🔄 עדכן מחירים</b></li></ol>
+    <div class="row"><a class="btn green" target="_blank" rel="noopener" href="https://github.com/avieotok/kniyot/actions/workflows/prices.yml">▶️ הפעל עדכון ב־GitHub</a><button class="btn gray" data-close>סגור</button></div>`);
+}
+$("#pdbBtn").addEventListener("click",e=>refreshPrices(e.currentTarget));
+$("#pdbBtn2").addEventListener("click",e=>refreshPrices(e.currentTarget));
 function pdbGet(bc){if(!PDB||!bc)return null;const k=String(bc);let v=PDB.items[k]||PDB.items[k.replace(/^0+/,"")];if(!v)return null;
   const prices=PDB.chains.map((c,i)=>({chain:c,p:v[1][i]})).filter(x=>x.p!=null).sort((a,b)=>a.p-b.p);return {name:v[0],prices,min:prices.length?prices[0]:null,w:v[2]}}
 function chainPricesHtml(bc,mine){const g=pdbGet(bc);if(!g||!g.prices.length)return"";
@@ -900,7 +922,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
 
 /* ---------- הפעלה ---------- */
 function renderAll(){fillLists();if(!rangeSet&&RECS.length){rangeSet=true;setRange("all")}else renderReport();renderProducts();renderReceipts();
-  if(!uRangeSet&&RECS.length){uRangeSet=true;uRange("all")}else renderUsage();renderBudget();renderRises();renderMonths();renderTopYear();renderDeposits();renderStoreCmp();renderChainSave();renderList();
+  if(!uRangeSet&&RECS.length){uRangeSet=true;uRange("all")}else renderUsage();renderBudget();renderRises();renderMonths();renderTopYear();renderDeposits();renderStoreCmp();renderChainSave();renderPdbInfo();renderList();
   if(document.activeElement!==$("#setBudget"))$("#setBudget").value=CFG.budget||"";if(document.activeElement!==$("#setPct"))$("#setPct").value=CFG.alertPct||5}
 $("#nDate").value=today();addLine();setRange("all");$("#uFrom").value=today();$("#uTo").value=today();
 initStore();
