@@ -725,14 +725,13 @@ function renderList(){
     if(x.done){cart+=P.p;cartN++}else{left+=P.p;leftN++}
     if(ci>=0&&P.here!=null&&P.best){hereSum+=P.here;bestSum+=P.best.p}
     let sub="";
-    if(ci>=0){if(P.here!=null){sub=`${money(P.here)} ב${esc(cname)}`;if(P.best&&P.best.p<P.here-0.04)sub+=` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`;else if(P.best)sub+=` · <span class="down">הכי זול כאן 👍</span>`}
-      else sub=x.price?`מחיר אחרון: ${money(x.price)} · אין מחיר ב${esc(cname)}`:`אין מחיר ב${esc(cname)}`}
+    if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:(x.price?`מחיר אחרון: ${money(x.price)} · אין מחיר ב${esc(cname)}`:`אין מחיר ב${esc(cname)}`)}
     else if(x.price)sub=`מחיר אחרון: ${money(x.price)}`+(P.best&&P.best.p<x.price-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
-    return `<div class="li ${x.done?"done":""}"><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><b style="white-space:nowrap">${P.known?money(P.p):""}</b><button class="btn gray small" data-rmli="${esc(x.id)}">✖</button></div>`}).join("")
+    return `<div class="li ${x.done?"done":""}"><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><b style="white-space:nowrap">${P.known?money(P.p):""}</b><button class="btn gray small" data-rmli="${esc(x.id)}">✖</button></div>`}).join("")
     :'<div class="empty" style="padding:14px">הרשימה ריקה</div>';
   $("#liSum").innerHTML=LIST.length?`<div class="kpis" style="margin-top:12px"><div class="kpi k3"><span>🛒 בעגלה (${cartN})</span><b>${money(cart)}</b></div><div class="kpi k2"><span>📝 נשאר לקנות (${leftN})</span><b>${money(left)}</b></div></div>`+
-    (ci>=0&&bestSum&&hereSum-bestSum>0.05?`<p style="margin:10px 0 0;font-size:14px">קונה ב${esc(cname)} למרות שבמקום אחר זול יותר? אין בעיה 🙂 ההפרש ברשימה הזאת: <b class="up">${money(hereSum-bestSum)}</b></p>`:ci>=0&&bestSum?`<p style="margin:10px 0 0;font-size:14px" class="down">👍 ${esc(cname)} הכי זולה לרשימה הזאת</p>`:""):"";
-  $("#liCmp").innerHTML=listCompare();
+    `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר מראה את המחיר שלו בכל רשת</p>`:"";
+  $("#liCmp").innerHTML=ci>=0?"":listCompare();
 }
 function listCompare(){const L=LIST.filter(x=>!x.done);if(!PDB||!L.length)return"";
   const tot=PDB.chains.map(c=>({chain:c,sum:0,n:0})),miss=[];
@@ -878,7 +877,17 @@ $("#scanBc").addEventListener("click",async()=>{
 $("#modal").addEventListener("click",e=>{if(LIVE&&e.target.id==="modal")stopLive()});
 $("#liNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#liAdd").click()}});
 $("#liItems").addEventListener("change",e=>{const c=e.target.closest("[data-chk]");if(c){const x=LIST.find(i=>i.id===c.dataset.chk);if(x){x.done=c.checked;putList()}}});
-$("#liItems").addEventListener("click",e=>{const b=e.target.closest("[data-rmli]");if(b){LIST=LIST.filter(i=>i.id!==b.dataset.rmli);putList()}});
+function itemPrices(x){
+  const g=pdbGet(x.bc),hist=x.bc?allLines().filter(l=>l.bc===x.bc):[],last=hist.length?hist[hist.length-1]:null;
+  const rows=g&&g.prices.length?g.prices.map((p,i)=>`<div class="li"${p.chain===CFG.shopAt?' style="background:var(--soft);border-radius:10px;padding-inline:8px"':""}><span class="nm">${i?"":"🏆 "}${p.chain===CFG.shopAt?"⭐ ":""}${esc(p.chain)}</span><b class="${i?"":"down"}">${money(p.p)}</b></div>`).join("")
+    :'<div class="empty" style="padding:14px">אין למוצר הזה מחירים במאגר הרשתות</div>';
+  openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">💰 ${esc(x.name)}</h2><button class="btn gray small" data-close>✖</button></div>
+    ${x.bc?`<p class="bc" style="margin:4px 0 10px">ברקוד: ${esc(x.bc)}</p>`:""}${rows}
+    ${last?`<div class="li"><span class="nm">🧾 שילמת בפעם האחרונה<small>${fmtD(last.date)} · ${esc(last.store)}</small></span><b>${money(last.price)}</b></div>`:""}
+    ${g&&g.prices.length>1?`<p style="margin:10px 0 0;font-size:14px">הפרש בין הזול ליקר: <b>${money(g.prices[g.prices.length-1].p-g.prices[0].p)}</b></p>`:""}
+    ${PDB?`<p style="margin:8px 0 0;font-size:13px;color:var(--muted)">מחירי מדף מ־${esc(pdbLabel(PDB))}, בלי מבצעים</p>`:""}`);
+}
+$("#liItems").addEventListener("click",e=>{const inf=e.target.closest("[data-info]");if(inf){const x=LIST.find(i=>i.id===inf.dataset.info);if(x)itemPrices(x);return}const b=e.target.closest("[data-rmli]");if(b){LIST=LIST.filter(i=>i.id!==b.dataset.rmli);putList()}});
 $("#liClear").addEventListener("click",()=>{LIST=LIST.filter(x=>!x.done);putList()});
 $("#shopAt").addEventListener("change",e=>{CFG.shopAt=e.target.value;putCfg();toast(e.target.value?"🏪 קונה ב"+e.target.value.split(" –")[0]:"בלי רשת מסוימת")});
 $("#liWa").addEventListener("click",()=>{const L=LIST.filter(x=>!x.done);if(!L.length)return toast("הרשימה ריקה");
