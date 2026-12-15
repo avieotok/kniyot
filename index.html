@@ -164,7 +164,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
     </div>
     <div class="card">
       <h2>🛒 רשימת הקניות שלי</h2>
-      <div class="row"><label style="flex:3">מוצר<input id="liNew" list="bcList" placeholder="מה צריך לקנות?"></label><button class="btn green" id="liAdd">➕ הוסף</button></div>
+      <button class="bigbtn" id="scanBc" style="width:100%;border:0;font-family:inherit;margin-bottom:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff">📷 סרוק ברקוד של מוצר שנגמר</button>
+      <input type="file" id="bcPhoto" accept="image/*" capture="environment" class="hide">
+      <div class="row"><label style="flex:3">או הקלד שם / ברקוד<input id="liNew" list="bcList" placeholder="מה צריך לקנות?" inputmode="search"></label><button class="btn green" id="liAdd">➕ הוסף</button></div>
       <div id="liItems" style="margin-top:12px"></div>
       <div class="row" style="margin-top:12px;gap:8px">
         <button class="btn gray" id="liClear">🧹 נקה מסומנים</button>
@@ -696,7 +698,51 @@ function addToList(name,bc){name=String(name||"").trim();if(!name)return;const K
   LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,5),name:p?p.name:name,bc:p?p.bc:"",price:p?+p.price:0,done:false})}
 $("#sugList").addEventListener("click",e=>{const b=e.target.closest("[data-sug]");if(b){const g=suggestions().find(x=>x.bc===b.dataset.sug);if(g){addToList(g.name,g.bc);putList()}}});
 $("#sugAll").addEventListener("click",()=>{suggestions().forEach(g=>addToList(g.name,g.bc));putList();toast("✅ נוספו לרשימה")});
-$("#liAdd").addEventListener("click",()=>{addToList($("#liNew").value);$("#liNew").value="";putList()});
+$("#liAdd").addEventListener("click",()=>{const v=$("#liNew").value.trim();if(!v)return;if(/^\d{4,14}$/.test(v)){onBarcode(v);$("#liNew").value="";return}addToList(v,v);$("#liNew").value="";putList()});
+
+/* ---------- סריקת ברקוד ---------- */
+let QR=null,qrLib=null,lastCode="",lastAt=0;
+function loadQr(){if(qrLib)return qrLib;qrLib=new Promise((res,rej)=>{if(window.Html5Qrcode)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";sc.onload=()=>res();sc.onerror=()=>{qrLib=null;rej()};document.head.appendChild(sc)});return qrLib}
+const BC_FORMATS=()=>{const F=window.Html5QrcodeSupportedFormats;return F?[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF]:undefined};
+function onBarcode(code){
+  code=String(code).trim();const K=knownProducts();
+  let p=K[code]||K[code.replace(/^0+/,"")]||Object.values(K).find(x=>x.bc.replace(/^0+/,"")===code.replace(/^0+/,""));
+  if(p){const was=LIST.some(x=>!x.done&&x.bc===p.bc);addToList(p.name,p.bc);putList();
+    const msg=was?`ℹ️ ${p.name} כבר ברשימה`:`✅ נוסף: ${p.name}`;toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
+  stopLive();
+  openModal(`<h2 style="margin-top:0">🤔 מוצר שעוד לא קנית</h2><p>הברקוד <b class="bc" style="font-size:15px">${esc(code)}</b> לא מופיע בקבלות שלך. איך לקרוא לו ברשימה?</p>
+    <label>שם המוצר<input id="newBcName" placeholder="למשל: שמן זית"></label>
+    <div class="row" style="margin-top:12px"><button class="btn green" id="newBcAdd">➕ הוסף לרשימה</button><button class="btn gray" data-close>ביטול</button></div>`);
+  setTimeout(()=>$("#newBcName").focus(),50);
+  $("#newBcAdd").onclick=()=>{const n=$("#newBcName").value.trim();if(!n)return toast("כתוב שם");LIST.push({id:"i"+Date.now(),name:n,bc:code,price:0,done:false});putList();closeModal();toast("✅ נוסף: "+n)};
+  return false;
+}
+async function stopLive(){if(QR){const q=QR;QR=null;try{await q.stop()}catch(e){}try{q.clear()}catch(e){}}}
+async function scanPhoto(file){
+  try{await loadQr()}catch(e){return toast("⚠️ אין חיבור לטעינת הסורק")}
+  const holder=document.createElement("div");holder.id="qrTmp";holder.style.display="none";document.body.appendChild(holder);
+  try{const q=new Html5Qrcode("qrTmp",{formatsToSupport:BC_FORMATS(),verbose:false});const code=await q.scanFile(file,false);q.clear();onBarcode(code)}
+  catch(e){openModal(`<h2 style="margin-top:0">😕 לא מצאתי ברקוד בתמונה</h2><p>טיפים: צלם מקרוב (כ־15 ס״מ), שהברקוד יהיה ישר, חד ובאור טוב.</p><div class="row"><button class="btn" id="again">📷 נסה שוב</button><button class="btn gray" data-close>סגור</button></div>`);$("#again").onclick=()=>{closeModal();$("#bcPhoto").click()}}
+  finally{holder.remove()}
+}
+$("#bcPhoto").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)scanPhoto(f)});
+$("#scanBc").addEventListener("click",async()=>{
+  const live=!inClaude&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
+  if(!live){$("#bcPhoto").click();return}
+  try{await loadQr()}catch(e){$("#bcPhoto").click();return}
+  openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📷 כוון לברקוד</h2><button class="btn gray small" id="qrClose">✖ סיום</button></div>
+    <div id="qrBox" style="margin-top:12px;border-radius:16px;overflow:hidden;background:#000;min-height:240px"></div>
+    <p id="scanSt" style="text-align:center;font-weight:700;font-size:17px;margin:12px 0 4px">אפשר לסרוק כמה מוצרים ברצף 🛒</p>
+    <p style="text-align:center;margin:0"><button class="btn small orange" id="qrPhoto">📸 לא עובד? צלם תמונה</button></p>`);
+  const close=async()=>{await stopLive();closeModal()};
+  $("#qrClose").onclick=close;$("#qrPhoto").onclick=async()=>{await close();$("#bcPhoto").click()};
+  try{QR=new Html5Qrcode("qrBox",{formatsToSupport:BC_FORMATS(),verbose:false});
+    await QR.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>({width:Math.min(w*.9,320),height:Math.min(h*.5,140)})},code=>{
+      const now=Date.now();if(code===lastCode&&now-lastAt<3000)return;lastCode=code;lastAt=now;
+      if(navigator.vibrate)navigator.vibrate(80);onBarcode(code)},()=>{});
+  }catch(e){await stopLive();closeModal();toast("📸 אין גישה למצלמה – צלם תמונה במקום");$("#bcPhoto").click()}
+});
+$("#modal").addEventListener("click",e=>{if(QR&&(e.target.id==="modal"))stopLive()});
 $("#liNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#liAdd").click()}});
 $("#liItems").addEventListener("change",e=>{const c=e.target.closest("[data-chk]");if(c){const x=LIST.find(i=>i.id===c.dataset.chk);if(x){x.done=c.checked;putList()}}});
 $("#liItems").addEventListener("click",e=>{const b=e.target.closest("[data-rmli]");if(b){LIST=LIST.filter(i=>i.id!==b.dataset.rmli);putList()}});
