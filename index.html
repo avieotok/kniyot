@@ -654,8 +654,66 @@ function receiptCompare(rec){
   const head=best?(best.diff<-0.05?`ב<b>${esc(best.chain.split(" –")[0])}</b> היית משלם <b class="down">${money(best.there)}</b> במקום ${money(best.paid)} – חיסכון של <b class="down">${money(-best.diff)}</b> על ${best.n} מוצרים`
     :`👍 קנית במחיר טוב – אף רשת אחרת לא הייתה זולה יותר`):"";
   return `<h3 style="margin:16px 0 6px">🏪 ברשת אחרת היית משלם…</h3>${head?`<p style="margin:0 0 8px;font-size:15px">${head}</p>`:""}${rows}
-    <p style="margin:6px 0 0;font-size:12px;color:var(--muted)">לפי מחירי מדף מ־${esc(pdbLabel(PDB))}, בלי מבצעים. כל רשת מושווית רק על המוצרים שיש לה.</p>`;
+    <p style="margin:6px 0 0;font-size:12px;color:var(--muted)">לפי מחירי מדף מ־${esc(pdbLabel(PDB))}, בלי מבצעים. כל רשת מושווית רק על המוצרים שיש לה.</p>
+    <div id="eqBox" data-rid="${esc(rec.id)}" style="margin-top:14px">${rec.equiv?equivHtml(rec):`<button class="btn" data-eqrun="${esc(rec.id)}" style="width:100%;background:linear-gradient(120deg,#3a86ff,#8338ec)">🤖 ואם הייתי קונה מוצרים דומים – גם ממותג אחר?</button>`}</div>`;
 }
+/* ---------- השוואה עם מוצרים דומים (Claude בוחר תחליפים) ---------- */
+const EQ_STOP=new Set("של עם ללא בלי מארז אריזת יח יחידות גרם גר ליטר מל קג קילו ארוז טרי חדש במבצע".split(" "));
+const eqToks=t=>norm(t).split(" ").filter(w=>w.length>1&&!/^\d+(\.\d+)?$/.test(w)&&!EQ_STOP.has(w));
+let EQ_IDX=null,EQ_KEY="";
+function eqIndex(){const k=PDB?PDB.v+PDB.t:"";if(EQ_IDX&&EQ_KEY===k)return EQ_IDX;EQ_KEY=k;EQ_IDX=new Map();
+  for(const bc in PDB.items){for(const w of new Set(eqToks(PDB.items[bc][0]))){let a=EQ_IDX.get(w);if(!a)EQ_IDX.set(w,a=[]);a.push(bc)}}return EQ_IDX}
+function eqCandidates(l,lim=14){
+  const T=[...new Set(eqToks(l.name))];if(!T.length)return[];const idx=eqIndex(),kg=l.unit==="ק״ג",sc=new Map();
+  T.forEach((w,i)=>{(idx.get(w)||[]).forEach(bc=>sc.set(bc,(sc.get(bc)||0)+(i===0?2:1)))});
+  const out=[...sc.entries()].filter(([bc])=>!!PDB.items[bc][2]===kg).sort((a,b)=>b[1]-a[1]).slice(0,lim).map(a=>a[0]);
+  const own=String(l.bc);if(PDB.items[own]&&!out.includes(own))out.unshift(own);return out}
+async function aiText(prompt){
+  const useSample=sample,key=getKey();
+  if(useSample){return (await sample(prompt,{modelTier:"default",cache:false})).text}
+  if(key)return await apiRead(prompt,[],key);
+  throw {api:"⚠️ כדי להשוות מוצרים דומים צריך מפתח API (לשונית ⚙️ עוד)"};
+}
+async function runEquiv(rid){
+  const rec=RECS.find(r=>r.id===rid);const box=$("#eqBox");if(!rec||!box||!PDB)return;
+  box.innerHTML='<div class="empty" style="padding:16px"><span class="spin" style="border-color:#8338ec;border-top-color:transparent"></span><br><br>🤖 Claude מחפש מוצרים דומים בכל הרשתות…<br><small>זה לוקח כחצי דקה</small></div>';
+  const items=rec.lines.map((l,i)=>({i,l,c:skipItem(l.name)?[]:eqCandidates(l)})).filter(x=>x.c.length);
+  const prompt=`You compare an Israeli grocery purchase with what other supermarket chains sell.
+For each purchased item below, look at its candidate products and choose ALL candidates that are a fair SUBSTITUTE a shopper would accept:
+- the same kind of product and the same variant (flavor, fat %, type, cut), e.g. milk 3% 1L ↔ any brand of milk 3% ~1L;
+- a similar package size (within about ±25%) – not a single small portion instead of a pack, not a family pack instead of a single;
+- any brand is fine. Reject products that only share a word (egg noodles are not eggs, onion crackers are not green onion, chocolate cake is not orange cake).
+Always include the purchased product itself if it appears among the candidates.
+Return ONLY JSON: {"<item number>":["barcode",...], ...}. Use [] when nothing fits.
+
+${items.map(x=>`ITEM ${x.i}: ${x.l.name} (${x.l.unit==="ק״ג"?"sold by kg":"unit"}, paid ${(+x.l.price).toFixed(2)})
+`+x.c.map(bc=>`  - ${bc}: ${PDB.items[bc][0]}`).join("\n")).join("\n")}`;
+  try{
+    const t=await aiText(prompt),m=t.match(/\{[\s\S]*\}/);if(!m)throw {api:"⚠️ לא התקבלה תשובה – נסה שוב"};
+    const map=JSON.parse(m[0]);rec.equiv={at:PDB.v+" "+(PDB.t||""),map};
+    try{await putRec(rec)}catch(e){}
+    box.innerHTML=equivHtml(rec);
+  }catch(e){box.innerHTML=`<p class="up" style="text-align:center">${esc(e&&e.api?e.api:"⚠️ ההשוואה נכשלה – נסה שוב")}</p><button class="btn" data-eqrun="${esc(rid)}" style="width:100%">🔄 נסה שוב</button>`}
+}
+function equivHtml(rec){
+  if(!PDB||!rec.equiv)return"";const map=rec.equiv.map||{},N=PDB.chains.length;
+  const lines=rec.lines.map((l,i)=>({l,i,paid:lineNet(l),opts:(map[i]||[]).filter(bc=>PDB.items[bc])})).filter(x=>!skipItem(x.l.name));
+  const paidAll=lines.reduce((s,x)=>s+x.paid,0);
+  const per=PDB.chains.map((c,ci)=>{let tot=0,found=0;const picks=[];
+    lines.forEach(x=>{let best=null;x.opts.forEach(bc=>{const p=PDB.items[bc][1][ci];if(p!=null&&(!best||p<best.p))best={bc,p}});
+      if(best){found++;const cost=best.p*(+x.l.qty||1);tot+=cost;picks.push({x,best,cost})}else{tot+=x.paid;picks.push({x,best:null,cost:x.paid})}});
+    return {c,ci,tot:r2(tot),found,picks}}).sort((a,b)=>a.tot-b.tot);
+  const best=per[0],save=r2(paidAll-best.tot);
+  return `<h3 style="margin:0 0 6px">🔄 עם מוצרים דומים (כל מותג)</h3>
+    <p style="margin:0 0 8px;font-size:15px">${save>0.05?`הסל הכי זול: <b>${esc(short(best.c))}</b> – <b class="down">${money(best.tot)}</b> במקום ${money(paidAll)}, חיסכון של <b class="down">${money(save)}</b>`:`👍 שילמת פחות מכל רשת אחרת על סל דומה`}</p>
+    ${per.map((x,i)=>`<details style="border-bottom:1px solid var(--line);padding:8px 0"><summary style="display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none">
+      <span style="flex:1">${i?"":"🏆 "}${esc(x.c)}<small style="display:block;color:var(--muted);font-size:12px">נמצאו ${x.found} מתוך ${lines.length} מוצרים · השאר לפי מה ששילמת</small></span>
+      <b class="${x.tot<paidAll-0.05?"down":x.tot>paidAll+0.05?"up":""}">${money(x.tot)}</b></summary>
+      <div style="font-size:13px;margin-top:6px">${x.picks.map(p=>`<div style="display:flex;gap:6px;padding:3px 0"><span style="flex:1">${esc(p.x.l.name)} ← ${p.best?`<b>${esc(PDB.items[p.best.bc][0])}</b>${String(p.best.bc)===String(p.x.l.bc)?" (אותו מוצר)":""}`:`<span style="color:var(--muted)">אין תחליף – לפי מה ששילמת</span>`}</span><span>${money(p.cost)}</span></div>`).join("")}</div></details>`).join("")}
+    <p style="margin:6px 0 0;font-size:12px;color:var(--muted)">Claude בחר תחליפים: אותו סוג, אותו אחוז שומן/טעם וגודל דומה – ממותג כלשהו. לחץ על רשת כדי לראות מה נבחר. מחירי מדף מ־${esc(rec.equiv.at)}.</p>
+    <button class="btn gray small" data-eqrun="${esc(rec.id)}" style="margin-top:8px">🔄 חשב מחדש</button>`;
+}
+$("#modalBox").addEventListener("click",e=>{const b=e.target.closest("[data-eqrun]");if(b){e.preventDefault();runEquiv(b.dataset.eqrun)}});
 function afterSave(rec,rises){
   const tot=rec.lines.reduce((s,l)=>s+lineNet(l),0);
   openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">✅ הקבלה נשמרה</h2><button class="btn gray small" data-close>✖</button></div>
@@ -1289,7 +1347,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-191736";
+const APP_VER="20261216-201234";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
