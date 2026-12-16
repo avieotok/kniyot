@@ -195,7 +195,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
       <button class="bigbtn" id="scanBc" style="width:100%;border:0;font-family:inherit;margin-bottom:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff">📷 סרוק ברקוד של מוצר שנגמר</button>
       <input type="file" id="bcPhoto" accept="image/*" capture="environment" class="hide">
       <div class="row"><label style="flex:3">או הקלד שם / ברקוד<input id="liNew" autocomplete="off" placeholder="מה צריך לקנות?" inputmode="search"></label><button class="btn green" id="liAdd">➕ הוסף</button></div>
-      <label id="shopWrap" class="hide" style="display:block;margin-top:14px;font-size:14px;color:var(--muted);font-weight:600">🏪 אני קונה ב־<select id="shopAt"></select></label>
+      <div class="row" style="margin-top:14px;gap:8px">
+        <label id="shopWrap" class="hide" style="flex:3;min-width:170px;font-size:14px;color:var(--muted);font-weight:600">🏪 אני קונה ב־<select id="shopAt"></select></label>
+        <label style="flex:2;min-width:130px;font-size:14px;color:var(--muted);font-weight:600">📍 עיר<input id="shopCity" placeholder="למשל: תל אביב" autocomplete="off"></label>
+      </div>
       <div id="liSum"></div>
       <div id="liItems" style="margin-top:12px"></div>
       <div id="liCmp"></div>
@@ -833,6 +836,7 @@ function renderList(){
   const sel=$("#shopAt"),chains=PDB?PDB.chains:[];$("#shopWrap").classList.toggle("hide",!chains.length);
   if(chains.length&&sel.options.length!==chains.length+1)sel.innerHTML='<option value="">— בלי רשת מסוימת —</option>'+chains.map(c=>`<option>${esc(c)}</option>`).join("");
   if(document.activeElement!==sel)sel.value=chains.includes(CFG.shopAt)?CFG.shopAt:"";
+  if(document.activeElement!==$("#shopCity"))$("#shopCity").value=CFG.shopCity||"";
   const ci=chains.indexOf(sel.value),cname=ci>=0?chains[ci].split(" –")[0]:"";
   const priceOf=x=>{const v=PDB&&x.bc?(PDB.items[String(x.bc)]||PDB.items[String(x.bc).replace(/^0+/,"")]):null;
     const here=v&&ci>=0?v[1][ci]:null,g=pdbGet(x.bc),best=g&&g.min?g.min:null;
@@ -1126,7 +1130,7 @@ $("#liClear").addEventListener("click",()=>{
   $("#finSkip").onclick=()=>{const n=clearCart();closeModal();undoToast(`✅ ${n} מוצרים הוסרו`)};
   $("#finCart").onclick=()=>{
     const K=knownProducts(),lines=cart.map(x=>{const h=x.bc?K[x.bc]:null;return {bc:x.bc||"",name:x.name,cat:h?h.cat:"שונות",qty:qOf(x),unit:isKg(x)?"ק״ג":"יח׳",price:listPriceAt(x),disc:0}});
-    clearCart();closeModal();preview({date:today(),store:CFG.shopAt||"",receiptTotal:null,lines,_title:"🛒 הקנייה מהעגלה – בדוק ושמור"});
+    clearCart();closeModal();preview({date:today(),store:(CFG.shopAt?short(CFG.shopAt):"")+(CFG.shopCity?" – "+CFG.shopCity:""),receiptTotal:null,lines,_title:"🛒 הקנייה מהעגלה – בדוק ושמור"});
     toast("בדוק את המחירים ולחץ \"שמור\"");
   };
 });
@@ -1136,7 +1140,7 @@ $("#shopAt").addEventListener("change",e=>{CFG.shopAt=e.target.value;putCfg();if
 function listPriceAt(x){const ci=PDB&&CFG.shopAt?PDB.chains.indexOf(CFG.shopAt):-1;const v=PDB&&x.bc?(PDB.items[String(x.bc)]||PDB.items[String(x.bc).replace(/^0+/,"")]):null;const here=v&&ci>=0?v[1][ci]:null;return here!=null?here:(+x.price||0)}
 $("#liWa").addEventListener("click",()=>{
   if(!LIST.length)return toast("הרשימה ריקה");
-  const L=LIST,shop=CFG.shopAt?short(CFG.shopAt):"";
+  const L=LIST,shop=(CFG.shopAt?short(CFG.shopAt):"")+(CFG.shopCity?(CFG.shopAt?", ":"")+CFG.shopCity:"");
   const tot=L.reduce((s,x)=>s+listPriceAt(x)*qOf(x),0);
   const t=`🛒 *רשימת קניות*${shop?" – "+shop:""}\n${new Date().toLocaleDateString("he-IL")}\n\n`+L.map(x=>`${x.done?"✅":"☐"} ${x.name}${qTxt(x)?" "+qTxt(x):""}`).join("\n")+(tot?`\n\n💰 בערך ${money(tot)}`:"");
   openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📤 שליחת הרשימה</h2><button class="btn gray small" data-close>✖</button></div>
@@ -1214,6 +1218,24 @@ attachAC($("#pText"),(x,inp)=>{inp.value=x.name;renderProducts();if(x.mine)showP
 attachAC($("#fText"),(x,inp)=>{inp.value=x.mine?x.bc:x.name;renderReport()});
 function acRow(tr){const fill=x=>{tr.querySelector(".iBc").value=x.bc;tr.querySelector(".iName").value=x.name;if(x.price)tr.querySelector(".iPrice").value=x.price;tr.dataset.unit=x.kg?"ק״ג":"יח׳";if(x.cat)tr.dataset.cat=x.cat;calcNew()};
   attachAC(tr.querySelector(".iName"),fill);attachAC(tr.querySelector(".iBc"),fill,{min:3})}
+
+const IL_CITIES=["ירושלים", "תל אביב-יפו", "חיפה", "ראשון לציון", "פתח תקווה", "אשדוד", "נתניה", "באר שבע", "בני ברק", "חולון", "רמת גן", "אשקלון", "רחובות", "בת ים", "בית שמש", "כפר סבא", "הרצליה", "חדרה", "מודיעין-מכבים-רעות", "נצרת", "לוד", "רמלה", "רעננה", "מודיעין עילית", "ביתר עילית", "רהט", "ראש העין", "הוד השרון", "קריית אתא", "נהריה", "קריית גת", "אום אל-פחם", "אילת", "נס ציונה", "עכו", "אלעד", "רמת השרון", "כרמיאל", "יבנה", "טבריה", "טייבה", "קריית מוצקין", "שפרעם", "נוף הגליל", "קריית ים", "קריית ביאליק", "קריית אונו", "מעלה אדומים", "אור יהודה", "צפת", "נתיבות", "דימונה", "טמרה", "סח'נין", "יהוד-מונוסון", "באקה אל-גרבייה", "אופקים", "גבעתיים", "גבעת שמואל", "שדרות", "קריית שמונה", "עפולה", "טירה", "אריאל", "אור עקיבא", "ערד", "קלנסווה", "כפר קאסם", "מגדל העמק", "קריית מלאכי", "כפר יונה", "טירת כרמל", "יקנעם עילית", "נשר", "גבעת זאב", "קדימה-צורן", "זכרון יעקב", "גן יבנה", "באר יעקב", "מבשרת ציון", "אפרת", "קריית ארבע", "עמנואל", "אלקנה", "כוכב יאיר-צור יגאל", "שוהם", "גדרה", "קצרין", "מעלות-תרשיחא", "בית שאן", "מצפה רמון", "ירוחם", "קרני שומרון", "אורנית", "פרדס חנה-כרכור", "אבן יהודה", "תל מונד", "כפר ורדים", "עתלית", "חריש", "קריית טבעון", "רמת ישי", "יקום", "צור הדסה", "קריית יערים", "קריית ענבים", "מעלה אפרים", "בית אל", "כוכב השחר", "אלון שבות", "גוש עציון", "נווה דניאל", "מבוא חורון", "הר אדר", "אבו גוש", "עין כרם", "חשמונאים", "לפיד", "מכבים", "כפר חב\"ד", "בית דגן", "גני תקווה", "סביון", "כפר שמריהו", "רמת אפעל", "אזור", "מזכרת בתיה", "קריית עקרון", "בני עי\"ש", "להבים", "עומר", "מיתר", "כסייפה", "תל שבע", "לקיה", "חורה", "ערערה בנגב", "מצפה יריחו", "בית חורון", "גבע בנימין", "כוכב יעקב", "תל ציון", "נוף איילון", "שעלבים", "טלמון", "חלמיש", "מעלה מכמש", "עלי", "שילה", "יצהר", "אלון מורה", "קדומים", "ברקן", "כפר תבור", "יבנאל", "ראש פינה", "חצור הגלילית", "מגדל", "עין גב", "מטולה", "שלומי", "משגב", "עראבה", "כפר כנא", "ריינה", "יפיע", "אכסאל", "דבוריה", "ג'סר א-זרקא", "פוריידיס", "דאלית אל-כרמל", "עוספיה", "מג'ד אל-כרום", "כאבול", "טורעאן", "בועיינה-נוג'ידאת", "כפר מנדא", "אבו סנאן", "ירכא", "ג'וליס", "פקיעין", "חורפיש", "בית ג'ן", "מסעדה", "מג'דל שמס", "בוקעאתא"];
+/* שדה עיר עם השלמה אוטומטית */
+{
+  const inp=$("#shopCity"),host=inp.parentElement;host.classList.add("acwrap");let box=null;
+  const close=()=>{if(box){box.remove();box=null}};
+  const setCity=c=>{inp.value=c;CFG.shopCity=c;putCfg();close();toast("📍 עיר הקנייה: "+c)};
+  const draw=()=>{const q=norm(inp.value);if(!q){close();return}
+    const starts=IL_CITIES.filter(c=>norm(c).startsWith(q)),inc=IL_CITIES.filter(c=>!norm(c).startsWith(q)&&norm(c).includes(q)),L=[...starts,...inc].slice(0,25);
+    if(!L.length){close();return}
+    if(!box){box=document.createElement("div");box.className="ac";host.appendChild(box);
+      box.addEventListener("click",e=>{const d=e.target.closest("[data-city]");if(d)setCity(d.dataset.city)})}
+    box.innerHTML=L.map(c=>`<div data-city="${esc(c)}"><span class="n">📍 ${hl(c,inp.value)}</span></div>`).join("")};
+  inp.addEventListener("input",draw);inp.addEventListener("focus",draw);
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const f=box&&box.querySelector("[data-city]");if(f)setCity(f.dataset.city);else if(inp.value.trim())setCity(inp.value.trim())}});
+  inp.addEventListener("change",()=>{const v=inp.value.trim();if(v!==(CFG.shopCity||"")){CFG.shopCity=v;putCfg()}});
+  document.addEventListener("click",e=>{if(box&&!host.contains(e.target))close()},true);
+}
 
 /* ---------- סריקה בשדות החיפוש ---------- */
 const bcName=code=>{const K=knownProducts(),p=K[code]||Object.values(K).find(x=>x.bc.replace(/^0+/,"")===String(code).replace(/^0+/,""));if(p)return {bc:p.bc,name:p.name,mine:true};const d=pdbGet(code);return d?{bc:code,name:d.name,mine:false}:null};
@@ -1349,7 +1371,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-202707";
+const APP_VER="20261216-203419";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
