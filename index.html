@@ -104,6 +104,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 }
 .sbtn{flex:none;width:48px;height:46px;margin-top:4px;border:0;border-radius:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff;font-size:20px;cursor:pointer}
 #liActs .btn{flex:1 1 100%}
+.bigok{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:60;pointer-events:none}
+.bigok span{width:150px;height:150px;border-radius:50%;background:#14c48a;color:#fff;font-size:100px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(20,196,138,.5);animation:okpop .9s ease forwards}
+@keyframes okpop{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.1);opacity:1}35%{transform:scale(1)}75%{opacity:1}100%{transform:scale(.9);opacity:0}}
 .acwrap{position:relative}
 .armed,.armed td{background:#e3edff!important}.armed{outline:3px solid #3a86ff;outline-offset:-3px;border-radius:10px}
 .ac div.on{background:#e3edff!important;outline:3px solid #3a86ff;outline-offset:-3px}
@@ -822,8 +825,18 @@ $("#liAdd").addEventListener("click",()=>{const v=$("#liNew").value.trim();if(!v
 /* ---------- סריקת ברקוד ---------- */
 let LIVE=null,lastCode="",lastAt=0,zwLib=null,scanCb=null,scanMulti=true;
 /* סריקת ברקוד לכל שדה: cb מקבל את הקוד. multi=true סורק ברצף (רשימת קניות) */
-function scanCode(cb,multi=false){scanCb=cb;scanMulti=multi;startScan()}
-function gotCode(code){const cb=scanCb||onBarcode;if(!scanMulti){stopLive();closeModal()}cb(code)}
+function scanCode(cb,multi=false){unlockAudio();scanCb=cb;scanMulti=multi;startScan()}
+/* משוב לסריקה: צליל, רטט וסימן ✓ */
+let AC_AUDIO=null;
+function unlockAudio(){try{if(!AC_AUDIO)AC_AUDIO=new (window.AudioContext||window.webkitAudioContext)();if(AC_AUDIO.state==="suspended")AC_AUDIO.resume();
+  const o=AC_AUDIO.createOscillator(),g=AC_AUDIO.createGain();g.gain.value=0.0001;o.connect(g);g.connect(AC_AUDIO.destination);o.start();o.stop(AC_AUDIO.currentTime+0.01)}catch(e){}}
+function beep(){try{if(!AC_AUDIO)return;const t=AC_AUDIO.currentTime;[[1320,0],[1760,0.09]].forEach(([f,d])=>{const o=AC_AUDIO.createOscillator(),g=AC_AUDIO.createGain();o.type="sine";o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.12);o.connect(g);g.connect(AC_AUDIO.destination);o.start(t+d);o.stop(t+d+0.13)})}catch(e){}}
+function haptic(){try{if(navigator.vibrate&&navigator.vibrate([70,40,70]))return}catch(e){}
+  try{let l=$("#hapLbl");if(!l){l=document.createElement("label");l.id="hapLbl";l.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none";l.innerHTML='<input type="checkbox" switch>';document.body.appendChild(l)}l.click()}catch(e){}}
+function bigCheck(){const d=document.createElement("div");d.className="bigok";d.innerHTML='<span>✓</span>';document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
+function scanFeedback(){beep();haptic();bigCheck()}
+function gotCode(code){scanFeedback();const cb=scanCb||onBarcode;if(!scanMulti){stopLive();closeModal()}cb(code)}
 const ZW_FORMATS=["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","DataBar","DataBarExpanded","QRCode","DataMatrix","PDF417","Aztec"];
 /* מפענח מהיר (WebAssembly) – נטען מקבצי האפליקציה עצמה */
 function loadZw(){if(zwLib)return zwLib;zwLib=new Promise((res,rej)=>{if(window.ZXingWASM)return res();const sc=document.createElement("script");sc.src="zxr.js";
@@ -944,7 +957,7 @@ async function startScan(){
     c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
     let code=null;try{code=await zwRead(x.getImageData(0,0,c.width,c.height),n%3===0)}catch(e){}
     if(code&&LIVE===me){const now=Date.now();
-      if(!(code===lastCode&&now-lastAt<2500)){lastCode=code;lastAt=now;if(navigator.vibrate)navigator.vibrate(60);
+      if(!(code===lastCode&&now-lastAt<2500)){lastCode=code;lastAt=now;
         const bx=$("#lvBox");if(bx){bx.style.borderColor="#14c48a";setTimeout(()=>{if(bx)bx.style.borderColor="#ffd23f"},500)}
         gotCode(code)}}
     next()}
@@ -1120,7 +1133,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-172631";
+const APP_VER="20261216-173710";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
