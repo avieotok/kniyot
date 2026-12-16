@@ -124,7 +124,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .ac div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
 .ac div:hover,.ac div.on{background:var(--soft)}.ac .n{flex:1}.ac small{display:block;color:var(--muted);font-size:12px}.ac b{white-space:nowrap;font-size:14px}
 .ac mark{background:#ffd23f66;color:inherit;border-radius:3px}.ac .hd{font-size:12px;color:var(--muted);padding:6px 12px;cursor:default;background:var(--soft)}
-.li.item{flex-wrap:wrap;row-gap:6px}.li.item .nm{flex:1 1 55%}.li.item .ctl{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+.li.item{flex-wrap:wrap;row-gap:6px;user-select:none;-webkit-user-select:none}.li.item .nm{flex:1 1 55%}.li.item .ctl{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
 .qty{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border-radius:12px;padding:2px;flex:none}
 .qty button{width:34px;height:34px;border:0;border-radius:10px;background:var(--card);color:var(--purple);font-size:20px;font-weight:800;cursor:pointer;font-family:inherit}
 .qty b{min-width:22px;text-align:center;font-size:16px}
@@ -790,8 +790,9 @@ function renderList(){
     :'<div class="empty" style="padding:14px">הרשימה ריקה</div>';
   $("#liSum").innerHTML=LIST.length?`<div class="kpis" style="margin-top:12px"><div class="kpi k3"><span>🛒 בעגלה (${cartN})</span><b>${money(cart)}</b></div><div class="kpi k2"><span>📝 נשאר לקנות (${leftN})</span><b>${money(left)}</b></div></div>`+
     (naList.length?`<div style="margin-top:10px;background:#fff0f0;border:2px solid #e63946;border-radius:14px;padding:10px 12px;font-size:15px">⚠️ <b>${naList.length} מוצרים לא נמכרים ב${esc(cname)}:</b> ${naList.map(esc).join(", ")}</div>`:"")+
-    `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר מראה את המחיר שלו בכל רשת · לחיצה על הכמות – להקליד כמות או ק״ג</p>`:"";
+    `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר – מחירים בכל רשת · לחיצה על הכמות – כמות או ק״ג · החלקה ימינה – מחיקה ושינוי כמות</p>`:"";
   $("#liCmp").innerHTML=ci>=0?"":listCompare();
+  $$("#liItems .li.item").forEach(el=>{const id=(el.querySelector("[data-rmli]")||{}).dataset?.rmli,x=LIST.find(i=>i.id===id);if(x)swipeable(el,()=>itemActions(x))});
 }
 function listCompare(){const L=LIST.filter(x=>!x.done);if(!PDB||!L.length)return"";
   const tot=PDB.chains.map(c=>({chain:c,sum:0,n:0})),miss=[];
@@ -848,6 +849,28 @@ function haptic(){try{if(navigator.vibrate&&navigator.vibrate([70,40,70]))return
 function bigCheck(){const d=document.createElement("div");d.className="bigok";d.innerHTML='<span>✓</span>';document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
 function scanFeedback(){beep();haptic();bigCheck()}
 function gotCode(code){scanFeedback();const cb=scanCb||onBarcode;if(!scanMulti){stopLive();closeModal()}cb(code);if(scanMulti)lastScan(code)}
+/* החלקה ימינה – פותחת אפשרויות */
+let SWIPED_AT=0,SWIPED_EL=null;
+function swipeable(el,onRight){
+  let sx=0,sy=0,dx=0,on=false,lock=null;el.style.touchAction="pan-y";
+  el.addEventListener("pointerdown",e=>{if(e.target.closest("input,select,a,textarea"))return;sx=e.clientX;sy=e.clientY;dx=0;on=true;lock=null;el.style.transition="none"});
+  el.addEventListener("pointermove",e=>{if(!on)return;const mx=e.clientX-sx,my=e.clientY-sy;if(lock===null&&Math.hypot(mx,my)>8)lock=Math.abs(mx)>Math.abs(my)*1.2?"x":"y";
+    if(lock!=="x")return;dx=Math.max(0,Math.min(160,mx));el.style.transform=`translateX(${dx}px)`;el.style.boxShadow=dx>70?"-6px 0 0 #3a86ff inset":""});
+  const end=()=>{if(!on)return;on=false;el.style.transition="transform .2s";el.style.transform="";el.style.boxShadow="";if(lock==="x"&&dx>10){SWIPED_AT=Date.now();SWIPED_EL=el}if(lock==="x"&&dx>70)onRight()};
+  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+}
+document.addEventListener("click",e=>{if(SWIPED_EL&&Date.now()-SWIPED_AT<400&&SWIPED_EL.contains(e.target)){e.stopPropagation();e.preventDefault()}},true);
+function itemActions(x,after){
+  openModal(`<h2 style="margin-top:0">${esc(x.name)}</h2><p style="margin:0 0 12px;color:var(--muted)">כמות ברשימה: <b>${isKg(x)?fq(qOf(x))+" ק״ג":qOf(x)}</b></p>
+    <div class="row" style="gap:8px"><button class="btn green" id="iaUp" style="flex:1 1 45%">➕ הוסף ${isKg(x)?"0.5 ק״ג":"1"}</button><button class="btn" id="iaDown" style="flex:1 1 45%">➖ הפחת ${isKg(x)?"0.5 ק״ג":"1"}</button>
+    <button class="btn orange" id="iaSet" style="flex:1 1 45%">⚖️ כמות מדויקת</button><button class="btn pink" id="iaDel" style="flex:1 1 45%">🗑️ מחק מהרשימה</button></div>
+    <button class="btn gray" data-close style="width:100%;margin-top:8px">✖ סגור</button>`);
+  $("#iaUp").onclick=()=>{bumpQty(x,1);putList();closeModal();toast(`➕ ${x.name}: ${isKg(x)?fq(qOf(x))+" ק״ג":qOf(x)}`)};
+  $("#iaDown").onclick=()=>{bumpQty(x,-1);putList();closeModal();toast(`➖ ${x.name}: ${isKg(x)?fq(qOf(x))+" ק״ג":qOf(x)}`)};
+  $("#iaSet").onclick=()=>qtyModal(x);
+  $("#iaDel").onclick=()=>{LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=LIST.filter(i=>i.id!==x.id);putList();closeModal();undoToast("🗑️ "+x.name+" נמחק")};
+}
+
 /* כרטיס "המוצר האחרון שנסרק" – נשאר על המסך עד הסריקה הבאה */
 function lastScan(code){const box=$("#lastScan");if(!box)return;
   const c=String(code).replace(/^0+/,""),x=LIST.filter(i=>!i.done).find(i=>String(i.bc).replace(/^0+/,"")===c);
@@ -861,8 +884,21 @@ function lastScan(code){const box=$("#lastScan");if(!box)return;
       <span class="qty"><button data-lsd aria-label="פחות">−</button><b style="min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-lsu aria-label="עוד">+</button></span>
       <b style="font-size:22px">${p?money(p*q):""}${p&&(q!==1||isKg(x))?`<span style="font-size:12px;font-weight:400;color:var(--muted)"> (${money(p)} ${isKg(x)?"לק״ג":"ליח׳"})</span>`:""}</b>
     </div></div>`;
+  box.firstElementChild.insertAdjacentHTML("beforeend",'<div style="font-size:12px;color:var(--muted);margin-top:6px">👉 התחרטת? החלק את הכרטיס ימינה</div>');
   box.querySelector("[data-lsu]").onclick=()=>{bumpQty(x,1);putList();lastScan(code)};
   box.querySelector("[data-lsd]").onclick=()=>{bumpQty(x,-1);putList();lastScan(code)};
+  swipeable(box.firstElementChild,()=>{
+    box.innerHTML=`<div style="background:var(--card);border:3px solid #3a86ff;border-radius:16px;padding:12px;margin-top:10px">
+      <div style="font-weight:800;margin-bottom:8px">${esc(x.name)}</div>
+      <div class="row" style="gap:8px"><button class="btn pink" id="lsDel" style="flex:1 1 30%">🗑️ הסר</button><button class="btn green" id="lsUp" style="flex:1 1 30%">➕ עוד</button><button class="btn" id="lsDown" style="flex:1 1 30%">➖ פחות</button></div>
+      <button class="btn gray small" id="lsBack" style="width:100%;margin-top:8px">↩️ חזרה</button></div>`;
+    $("#lsDel").onclick=()=>{LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=LIST.filter(i=>i.id!==x.id);putList();lastCode=code;lastAt=Date.now();
+      box.innerHTML=`<div style="background:var(--soft);border:3px dashed #e63946;border-radius:16px;padding:10px 14px;margin-top:10px;display:flex;align-items:center;gap:10px"><span style="flex:1">🗑️ <b>${esc(x.name)}</b> הוסר מהרשימה</span><button class="btn small" id="lsUndo" style="background:#ffd23f;color:#2b1030">↩️ בטל</button></div>`;
+      $("#lsUndo").onclick=()=>{if(LIST_UNDO){LIST=LIST_UNDO;LIST_UNDO=null;putList()}lastScan(code)}};
+    $("#lsUp").onclick=()=>{bumpQty(x,1);putList();lastScan(code)};
+    $("#lsDown").onclick=()=>{bumpQty(x,-1);putList();lastScan(code)};
+    $("#lsBack").onclick=()=>lastScan(code);
+  });
 }
 const ZW_FORMATS=["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","DataBar","DataBarExpanded","QRCode","DataMatrix","PDF417","Aztec"];
 /* מפענח מהיר (WebAssembly) – נטען מקבצי האפליקציה עצמה */
@@ -1225,7 +1261,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-182338";
+const APP_VER="20261216-182910";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
