@@ -847,7 +847,23 @@ function haptic(){try{if(navigator.vibrate&&navigator.vibrate([70,40,70]))return
   try{let l=$("#hapLbl");if(!l){l=document.createElement("label");l.id="hapLbl";l.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none";l.innerHTML='<input type="checkbox" switch>';document.body.appendChild(l)}l.click()}catch(e){}}
 function bigCheck(){const d=document.createElement("div");d.className="bigok";d.innerHTML='<span>✓</span>';document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
 function scanFeedback(){beep();haptic();bigCheck()}
-function gotCode(code){scanFeedback();const cb=scanCb||onBarcode;if(!scanMulti){stopLive();closeModal()}cb(code)}
+function gotCode(code){scanFeedback();const cb=scanCb||onBarcode;if(!scanMulti){stopLive();closeModal()}cb(code);if(scanMulti)lastScan(code)}
+/* כרטיס "המוצר האחרון שנסרק" – נשאר על המסך עד הסריקה הבאה */
+function lastScan(code){const box=$("#lastScan");if(!box)return;
+  const c=String(code).replace(/^0+/,""),x=LIST.filter(i=>!i.done).find(i=>String(i.bc).replace(/^0+/,"")===c);
+  if(!x){box.innerHTML="";return}
+  const p=listPriceAt(x),na=naInfo(x),q=qOf(x);
+  box.innerHTML=`<div style="background:var(--soft);border:3px solid ${na?"#e63946":"#14c48a"};border-radius:16px;padding:12px 14px;margin-top:10px">
+    <div style="font-size:12px;color:var(--muted);font-weight:700">${na?"⚠️ נסרק – אבל לא נמכר ב"+esc(short(CFG.shopAt)):"✅ נסרק ונוסף לרשימה"}</div>
+    <div style="font-size:20px;font-weight:800;margin:4px 0 2px">${esc(x.name)}</div>
+    <div class="bc">${esc(x.bc)}${na&&na.others.length?" · יש רק ב"+na.others.map(esc).join(", "):""}</div>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px">
+      <span class="qty"><button data-lsd aria-label="פחות">−</button><b style="min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-lsu aria-label="עוד">+</button></span>
+      <b style="font-size:22px">${p?money(p*q):""}${p&&(q!==1||isKg(x))?`<span style="font-size:12px;font-weight:400;color:var(--muted)"> (${money(p)} ${isKg(x)?"לק״ג":"ליח׳"})</span>`:""}</b>
+    </div></div>`;
+  box.querySelector("[data-lsu]").onclick=()=>{bumpQty(x,1);putList();lastScan(code)};
+  box.querySelector("[data-lsd]").onclick=()=>{bumpQty(x,-1);putList();lastScan(code)};
+}
 const ZW_FORMATS=["EAN-13","EAN-8","UPC-A","UPC-E","Code128","Code39","Code93","ITF","Codabar","DataBar","DataBarExpanded","QRCode","DataMatrix","PDF417","Aztec"];
 /* מפענח מהיר (WebAssembly) – נטען מקבצי האפליקציה עצמה */
 function loadZw(){if(zwLib)return zwLib;zwLib=new Promise((res,rej)=>{if(window.ZXingWASM)return res();const sc=document.createElement("script");sc.src="zxr.js";
@@ -948,7 +964,8 @@ async function startScan(){
       <div id="lvBox" style="position:absolute;left:8%;right:8%;top:30%;height:40%;border:4px solid #ffd23f;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);transition:border-color .15s"></div>
     </div>
     <p id="scanSt" style="text-align:center;font-weight:700;font-size:17px;margin:12px 0 8px">${scanMulti?"כוון את הברקוד למסגרת – אפשר לסרוק כמה ברצף 🛒":"כוון את הברקוד למסגרת הצהובה"}</p>
-    <div class="row" style="justify-content:center;gap:8px"><button class="btn small hide" id="lvTorch">🔦 פנס</button><button class="btn small orange" id="qrPhoto">📸 צלם תמונה במקום</button></div>`);
+    <div id="lastScan"></div>
+    <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn small hide" id="lvTorch">🔦 פנס</button><button class="btn small orange" id="qrPhoto">📸 צלם תמונה במקום</button></div>`);
   $("#qrClose").onclick=()=>{stopLive();closeModal()};$("#qrPhoto").onclick=()=>{stopLive();closeModal();$("#bcPhoto").click()};
   let stream;
   try{[stream]=await Promise.all([navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}}),loadZw()])}
@@ -967,8 +984,8 @@ async function startScan(){
     const sx=full?0:vw*.08,sy=full?0:vh*.30,sw=full?vw:vw*.84,sh=full?vh:vh*.40,sc=Math.min(1,(full?1280:1000)/sw);
     c.width=Math.round(sw*sc);c.height=Math.round(sh*sc);x.drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
     let code=null;try{code=await zwRead(x.getImageData(0,0,c.width,c.height),n%3===0)}catch(e){}
-    if(code&&LIVE===me){const now=Date.now();
-      if(!(code===lastCode&&now-lastAt<2500)){lastCode=code;lastAt=now;
+    if(code&&LIVE===me){const now=Date.now(),same=code===lastCode&&now-lastAt<2000;lastAt=now;
+      if(!same){lastCode=code;
         const bx=$("#lvBox");if(bx){bx.style.borderColor="#14c48a";setTimeout(()=>{if(bx)bx.style.borderColor="#ffd23f"},500)}
         gotCode(code)}}
     next()}
@@ -1208,7 +1225,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-181622";
+const APP_VER="20261216-182019";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
