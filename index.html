@@ -16,7 +16,7 @@
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#fff8ef,#1b1626);--card:light-dark(#ffffff,#262036);--ink:light-dark(#2b2340,#f3effa);--muted:light-dark(#7a7290,#b3a9c9);
-  --line:light-dark(#f0e6da,#3a3150);--soft:light-dark(#f6f0ff,#2f2742);--field:light-dark(#fffdfa,#1f1a2c);
+  --line:light-dark(#f0e6da,#3a3150);--nabg:light-dark(#fff0f0,#4a1d2c);--armbg:light-dark(#e3edff,#24365e);--soft:light-dark(#f6f0ff,#2f2742);--field:light-dark(#fffdfa,#1f1a2c);
   --pink:#ff5d8f;--orange:#ff9f1c;--green:#2ec4b6;--blue:#3a86ff;--purple:#8338ec;--r:18px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -118,8 +118,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .bigok span{width:150px;height:150px;border-radius:50%;background:#14c48a;color:#fff;font-size:100px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(20,196,138,.5);animation:okpop .9s ease forwards}
 @keyframes okpop{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.1);opacity:1}35%{transform:scale(1)}75%{opacity:1}100%{transform:scale(.9);opacity:0}}
 .acwrap{position:relative}
-.armed,.armed td{background:#e3edff!important}.armed{outline:3px solid #3a86ff;outline-offset:-3px;border-radius:10px}
-.ac div.on{background:#e3edff!important;outline:3px solid #3a86ff;outline-offset:-3px}
+.armed,.armed td{background:var(--armbg)!important}.armed{outline:3px solid #3a86ff;outline-offset:-3px;border-radius:10px}
+.ac div.on{background:var(--armbg)!important;outline:3px solid #3a86ff;outline-offset:-3px}
 .ac{position:absolute;inset-inline:0;top:100%;margin-top:4px;background:var(--card);border:2px solid var(--blue);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:min(52vh,420px);overflow:auto;z-index:40;font-weight:400;color:var(--ink);text-align:start}
 .ac div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
 .ac div:hover,.ac div.on{background:var(--soft)}.ac .n{flex:1}.ac small{display:block;color:var(--muted);font-size:12px}.ac b{white-space:nowrap;font-size:14px}
@@ -850,10 +850,10 @@ function renderList(){
     const na=ci>=0&&P.here==null?naInfo(x):null;if(na)naList.push(x.name);
     if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:na?`<span class="up">⚠️ לא נמכר ב${esc(cname)}</span>`+(na.others.length?` · יש רק ב${na.others.map(esc).join(", ")}`:" · לא נמצא באף רשת במאגר"):(x.price?`מחיר אחרון: ${money(x.price)}`:"")}
     else if(x.price)sub=`מחיר אחרון: ${money(x.price)}`+(P.best&&P.best.p<x.price-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
-    return `<div class="li item ${x.done?"done":""}"${na&&!x.done?' style="background:#fff0f0;border-radius:12px;padding-inline:8px"':""}><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b data-qset="${esc(x.id)}" style="cursor:pointer;min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&(q!==1||isKg(x))?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ${isKg(x)?"לק״ג":"ליח׳"}</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
+    return `<div class="li item ${x.done?"done":""}"${na&&!x.done?' style="background:var(--nabg);border-radius:12px;padding-inline:8px"':""}><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b data-qset="${esc(x.id)}" style="cursor:pointer;min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&(q!==1||isKg(x))?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ${isKg(x)?"לק״ג":"ליח׳"}</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
     :'<div class="empty" style="padding:14px">הרשימה ריקה</div>';
   $("#liSum").innerHTML=LIST.length?`<div class="kpis" style="margin-top:12px"><div class="kpi k3"><span>🛒 בעגלה (${cartN})</span><b>${money(cart)}</b></div><div class="kpi k2"><span>📝 נשאר לקנות (${leftN})</span><b>${money(left)}</b></div></div>`+
-    (naList.length?`<div style="margin-top:10px;background:#fff0f0;border:2px solid #e63946;border-radius:14px;padding:10px 12px;font-size:15px">⚠️ <b>${naList.length} מוצרים לא נמכרים ב${esc(cname)}:</b> ${naList.map(esc).join(", ")}</div>`:"")+
+    (naList.length?`<div style="margin-top:10px;background:var(--nabg);border:2px solid #e63946;border-radius:14px;padding:10px 12px;font-size:15px">⚠️ <b>${naList.length} מוצרים לא נמכרים ב${esc(cname)}:</b> ${naList.map(esc).join(", ")}</div>`:"")+
     `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר – מחירים בכל רשת · לחיצה על הכמות – כמות או ק״ג · החלקה ימינה – מחיקה ושינוי כמות</p>`:"";
   $("#liCmp").innerHTML=ci>=0?"":listCompare();
   $$("#liItems .li.item").forEach(el=>{const id=(el.querySelector("[data-rmli]")||{}).dataset?.rmli,x=LIST.find(i=>i.id===id);if(x)swipeable(el,()=>itemActions(x))});
@@ -1371,7 +1371,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-203419";
+const APP_VER="20261216-204242";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
