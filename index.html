@@ -349,7 +349,7 @@ const days=(a,b)=>Math.round((new Date(b+"T12:00")-new Date(a+"T12:00"))/864e5);
 const qtyTxt=l=>l.unit==="ק״ג"?(+l.qty).toFixed(3)+" ק״ג":l.qty+" יח׳";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const chip=c=>`<span class="chip" style="background:${CATS[c]||"#999"}22;color:${CATS[c]||"#888"}">${esc(c)}</span>`;
-const toast=t=>{document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
+const toast=t=>{try{if(LIVE&&$("#lastScan"))return}catch(e){}document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
 const openModal=h=>{$("#modalBox").innerHTML=h;$("#modal").classList.remove("hide")};
 const closeModal=()=>$("#modal").classList.add("hide");
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal"||e.target.closest("[data-close]"))closeModal()});
@@ -853,7 +853,7 @@ function lastScan(code){const box=$("#lastScan");if(!box)return;
   const c=String(code).replace(/^0+/,""),x=LIST.filter(i=>!i.done).find(i=>String(i.bc).replace(/^0+/,"")===c);
   if(!x){box.innerHTML="";return}
   const p=listPriceAt(x),na=naInfo(x),q=qOf(x);
-  box.innerHTML=`<div style="background:var(--soft);border:3px solid ${na?"#e63946":"#14c48a"};border-radius:16px;padding:12px 14px;margin-top:10px">
+  box.innerHTML=`<div style="background:var(--soft);border:3px solid ${na?"#e63946":"#14c48a"};border-radius:16px;padding:10px 14px;margin-top:10px">
     <div style="font-size:12px;color:var(--muted);font-weight:700">${na?"⚠️ נסרק – אבל לא נמכר ב"+esc(short(CFG.shopAt)):"✅ נסרק ונוסף לרשימה"}</div>
     <div style="font-size:20px;font-weight:800;margin:4px 0 2px">${esc(x.name)}</div>
     <div class="bc">${esc(x.bc)}${na&&na.others.length?" · יש רק ב"+na.others.map(esc).join(", "):""}</div>
@@ -959,13 +959,13 @@ async function startScan(){
   const live=!inClaude&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia;
   if(!live){$("#bcPhoto").click();return}
   openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📷 סריקה</h2><button class="btn gray small" id="qrClose">✖ סיום</button></div>
-    <div style="position:relative;margin-top:12px;border-radius:16px;overflow:hidden;background:#000;min-height:200px">
-      <video id="lvV" playsinline muted autoplay style="width:100%;display:block"></video>
+    <div id="lastScan"></div>
+    <div style="position:relative;margin-top:10px;border-radius:16px;overflow:hidden;background:#000;min-height:180px">
+      <video id="lvV" playsinline muted autoplay style="width:100%;display:block;max-height:38vh;object-fit:cover"></video>
       <div id="lvBox" style="position:absolute;left:8%;right:8%;top:30%;height:40%;border:4px solid #ffd23f;border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.35);transition:border-color .15s"></div>
     </div>
-    <p id="scanSt" style="text-align:center;font-weight:700;font-size:17px;margin:12px 0 8px">${scanMulti?"כוון את הברקוד למסגרת – אפשר לסרוק כמה ברצף 🛒":"כוון את הברקוד למסגרת הצהובה"}</p>
-    <div id="lastScan"></div>
-    <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><button class="btn small hide" id="lvTorch">🔦 פנס</button><button class="btn small orange" id="qrPhoto">📸 צלם תמונה במקום</button></div>`);
+    <p id="scanSt" style="text-align:center;font-weight:700;font-size:15px;margin:8px 0 4px">${scanMulti?"כוון את הברקוד למסגרת – אפשר לסרוק כמה ברצף 🛒":"כוון את הברקוד למסגרת הצהובה"}</p>
+    <div class="row" style="justify-content:center;gap:8px;margin-top:6px"><button class="btn small hide" id="lvTorch">🔦 פנס</button><button class="btn small orange" id="qrPhoto">📸 צלם תמונה במקום</button></div>`);
   $("#qrClose").onclick=()=>{stopLive();closeModal()};$("#qrPhoto").onclick=()=>{stopLive();closeModal();$("#bcPhoto").click()};
   let stream;
   try{[stream]=await Promise.all([navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}}),loadZw()])}
@@ -1225,7 +1225,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-182019";
+const APP_VER="20261216-182338";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
