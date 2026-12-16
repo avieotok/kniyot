@@ -1119,6 +1119,21 @@ $("#uAllXls").addEventListener("click",()=>{const P=period(),A=usageAll().sort((
 $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a,b)=>b.net-a.net);
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
+/* ---------- עדכון גרסה מיידי (GitHub) ---------- */
+const APP_VER="20261216-172631";
+async function checkVersion(){
+  if(inClaude||location.protocol!=="https:")return;
+  try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
+    if(!j.v||j.v===APP_VER)return;
+    let tried="";try{tried=sessionStorage.getItem("kniyot_upd")||""}catch(e){}
+    if(tried===j.v){const b=$("#updBar");if(b)return;const d=document.createElement("div");d.id="updBar";d.className="toast";d.style.cursor="pointer";d.textContent="🆕 יש גרסה חדשה – לחץ כאן לעדכון";d.onclick=()=>location.replace(location.pathname+"?v="+j.v+"&r="+Date.now());document.body.appendChild(d);return}
+    try{sessionStorage.setItem("kniyot_upd",j.v)}catch(e){}
+    location.replace(location.pathname+"?v="+encodeURIComponent(j.v));
+  }catch(e){}
+}
+checkVersion();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVersion()});
+
 /* ---------- הפעלה ---------- */
 function renderAll(){fillLists();if(!rangeSet&&RECS.length){rangeSet=true;setRange("all")}else renderReport();renderProducts();renderReceipts();
   if(!uRangeSet&&RECS.length){uRangeSet=true;uRange("all")}else renderUsage();renderBudget();renderRises();renderMonths();renderTopYear();renderDeposits();renderStoreCmp();renderChainSave();renderPdbInfo();renderList();
