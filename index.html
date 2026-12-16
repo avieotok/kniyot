@@ -104,6 +104,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 }
 .sbtn{flex:none;width:48px;height:46px;margin-top:4px;border:0;border-radius:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff;font-size:20px;cursor:pointer}
 #liActs .btn{flex:1 1 100%}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font-size:15pt;padding:10mm}
+ #printArea h1{font-size:22pt;margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;margin-top:10px}
+ #printArea th,#printArea td{border-bottom:1px solid #999;padding:8px 6px;text-align:right}#printArea .bx{width:28px;height:28px;border:2px solid #000;text-align:center}
+ #printArea .tt{font-weight:800;font-size:16pt;margin-top:12px}body{padding:0!important;background:#fff!important}}
 .bigok{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:60;pointer-events:none}
 .bigok span{width:150px;height:150px;border-radius:50%;background:#14c48a;color:#fff;font-size:100px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(20,196,138,.5);animation:okpop .9s ease forwards}
 @keyframes okpop{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.1);opacity:1}35%{transform:scale(1)}75%{opacity:1}100%{transform:scale(.9);opacity:0}}
@@ -191,7 +196,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
       <div class="row" id="liActs" style="margin-top:12px;gap:8px">
         <button class="btn gray" id="liClear">✅ סיימתי – נקה מה שבעגלה</button>
         <button class="btn pink" id="liDelAll">🗑️ מחק את כל הרשימה</button>
-        <button class="btn wa" id="liWa">💬 שלח את הרשימה</button>
+        <button class="btn wa" id="liWa">📤 שלח / הדפס את הרשימה</button>
       </div>
     </div>
   </section>
@@ -987,10 +992,32 @@ $("#liClear").addEventListener("click",()=>{const n=LIST.filter(x=>x.done).lengt
 $("#liDelAll").addEventListener("click",async()=>{if(!LIST.length)return toast("הרשימה כבר ריקה");if(!(await ask(`למחוק את כל ${LIST.length} המוצרים ברשימה?`,"🗑️ מחק הכול")))return;LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=[];putList();undoToast("🗑️ הרשימה נמחקה")});
 $("#shopAt").addEventListener("change",e=>{CFG.shopAt=e.target.value;putCfg();if(!e.target.value)return toast("בלי רשת מסוימת");
   const n=LIST.filter(x=>!x.done&&naInfo(x)).length;toast(`🏪 קונה ב${short(e.target.value)}`+(n?` · ⚠️ ${n} מוצרים ברשימה לא נמכרים שם`:" · כל המוצרים ברשימה נמכרים שם 👍"))});
-$("#liWa").addEventListener("click",()=>{const L=LIST.filter(x=>!x.done);if(!L.length)return toast("הרשימה ריקה");
-  const t="🛒 *רשימת קניות*\n\n"+L.map(x=>"☐ "+x.name+(qTxt(x)?" "+qTxt(x):"")).join("\n");
-  openModal(`<h2 style="margin-top:0">💬 שליחת הרשימה</h2><textarea rows="8" readonly id="waTxt"></textarea><div class="row" style="margin-top:10px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">💬 פתח בווטסאפ</a><button class="btn" id="waCopy">📋 העתק</button><button class="btn gray" data-close>סגור</button></div>`);
-  $("#waTxt").value=t;$("#waCopy").onclick=()=>navigator.clipboard.writeText(t).then(()=>toast("✅ הועתק"),()=>toast("סמן והעתק"))});
+function listPriceAt(x){const ci=PDB&&CFG.shopAt?PDB.chains.indexOf(CFG.shopAt):-1;const v=PDB&&x.bc?(PDB.items[String(x.bc)]||PDB.items[String(x.bc).replace(/^0+/,"")]):null;const here=v&&ci>=0?v[1][ci]:null;return here!=null?here:(+x.price||0)}
+$("#liWa").addEventListener("click",()=>{
+  if(!LIST.length)return toast("הרשימה ריקה");
+  const L=LIST,shop=CFG.shopAt?short(CFG.shopAt):"";
+  const tot=L.reduce((s,x)=>s+listPriceAt(x)*qOf(x),0);
+  const t=`🛒 *רשימת קניות*${shop?" – "+shop:""}\n${new Date().toLocaleDateString("he-IL")}\n\n`+L.map(x=>`${x.done?"✅":"☐"} ${x.name}${qTxt(x)?" "+qTxt(x):""}`).join("\n")+(tot?`\n\n💰 בערך ${money(tot)}`:"");
+  openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">📤 שליחת הרשימה</h2><button class="btn gray small" data-close>✖</button></div>
+    <textarea rows="9" readonly id="waTxt" style="margin-top:10px"></textarea>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}" style="flex:1 1 45%">💬 ווטסאפ</a>
+      ${!inClaude&&navigator.share?'<button class="btn" id="liShare" style="flex:1 1 45%">📤 שתף…</button>':""}
+      ${!inClaude?'<button class="btn orange" id="liPrint" style="flex:1 1 45%">🖨️ הדפסה</button>':""}
+      <button class="btn gray" id="waCopy" style="flex:1 1 45%">📋 העתק</button>
+    </div>${inClaude?'<p style="font-size:13px;color:var(--muted);margin:8px 0 0">להדפסה – פתח את האפליקציה מהאייקון במסך הבית (גרסת GitHub)</p>':""}`);
+  $("#waTxt").value=t;
+  $("#waCopy").onclick=()=>navigator.clipboard.writeText(t).then(()=>toast("✅ הועתק"),()=>toast("סמן והעתק"));
+  const sh=$("#liShare");if(sh)sh.onclick=()=>navigator.share({title:"רשימת קניות",text:t.replace(/\*/g,"")}).catch(()=>{});
+  const pr=$("#liPrint");if(pr)pr.onclick=()=>printList(L,shop,tot);
+});
+function printList(L,shop,tot){
+  let el=$("#printArea");if(!el){el=document.createElement("div");el.id="printArea";document.body.appendChild(el)}
+  el.innerHTML=`<h1>🛒 רשימת קניות${shop?" – "+esc(shop):""}</h1><p>${new Date().toLocaleDateString("he-IL")} · ${L.length} מוצרים</p>
+    <table><thead><tr><th></th><th>מוצר</th><th>כמות</th><th>מחיר</th></tr></thead><tbody>${L.map(x=>{const p=listPriceAt(x);return `<tr><td class="bx">${x.done?"✔":""}</td><td>${esc(x.name)}</td><td>${isKg(x)?fq(qOf(x))+" ק״ג":qOf(x)}</td><td>${p?money(p*qOf(x)):""}</td></tr>`}).join("")}</tbody></table>
+    ${tot?`<p class="tt">סה״כ משוער: ${money(tot)}</p>`:""}`;
+  closeModal();setTimeout(()=>{try{window.print()}catch(e){toast("ההדפסה לא זמינה כאן")}},150);
+}
 
 /* ---------- נגיעה ראשונה מסמנת, נגיעה שנייה בוחרת ---------- */
 let ARMED=null,ARMT=0,hintN=0;
@@ -1133,7 +1160,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-173710";
+const APP_VER="20261216-175850";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
