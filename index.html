@@ -78,7 +78,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .tabs i{font-style:normal;margin-inline-end:4px}
 @media(max-width:600px){
  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
- header{padding:calc(14px + env(safe-area-inset-top)) 12px 52px}
+ header{padding:calc(52px + env(safe-area-inset-top)) 12px 52px}
  .wrap{padding:0 10px}
  .tabs{position:fixed;inset:auto 0 0 0;top:auto;border-radius:20px 20px 0 0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:0;overflow:visible;box-shadow:0 -4px 18px rgba(0,0,0,.14);z-index:15}
  .tabs button{min-width:0;flex:1;padding:6px 0;font-size:11px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -132,7 +132,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .status{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
 @media(max-width:600px){.tbl{font-size:14px}.bar .n{width:84px;font-size:13px}.bar .v{width:78px;font-size:13px}header h1{font-size:25px}}
 </style>
-<header>
+<header style="position:relative">
+  <button id="aboutBtn" type="button" aria-label="אודות" style="position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;border:0;background:rgba(255,255,255,.35);color:#2b1030;border-radius:14px;padding:8px 12px;font:700 14px inherit;font-family:inherit;cursor:pointer">ℹ️ אודות</button>
   <h1>🛒 מעקב קניות ומחירים</h1>
   <p>מצלמים קבלה – וכל השאר קורה לבד</p>
 </header>
@@ -289,6 +290,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   <section id="tab-receipts" class="hide"><div class="card"><h2>🧾 כל הקבלות</h2><div id="recList"></div></div></section>
 
   <section id="tab-settings" class="hide">
+    <button class="btn" id="aboutBtn2" style="width:100%;margin-top:14px;font-size:17px;background:linear-gradient(120deg,#ff5d8f,#ff9f1c)">ℹ️ אודות האפליקציה</button>
     <div class="card" style="border:3px solid #14a89b">
       <h2>🔄 מחירי הרשתות</h2>
       <p id="pdbInfo" style="margin:0 0 10px"></p>
@@ -1183,6 +1185,32 @@ $("#fScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);$(
   });
 }
 
+/* ---------- אודות ---------- */
+function showAbout(){
+  const F=[
+    ["📸","צילום קבלה","מצלמים את החשבונית (גם בכמה חלקים) – Claude קורא כל שורה: ברקוד, שם, כמות, מחיר והנחות, ובודק שהסכום מתאים לקבלה."],
+    ["🛒","רשימת קניות חכמה","סריקת ברקוד בבית, השלמה אוטומטית של שמות, כמויות ביחידות או בק״ג, ‎„כנראה נגמר לך“ לפי קצב הקנייה, ובחירת רשת שבה קונים – עם התראה על מוצר שלא נמכר בה."],
+    ["🏷️","מעקב מחירים","גרף מחיר לכל מוצר, כל כמה ימים קונים אותו, צפי לקנייה הבאה והתראה כשמוצר מתייקר."],
+    ["🏪","השוואת רשתות","מאגר של כ־20,000 מוצרים מקבצי שקיפות המחירים (סופר ספיר, רמי לוי, אושר עד): כמה תעלה הרשימה בכל רשת, ואחרי כל קנייה – כמה היית משלם ברשת אחרת."],
+    ["📦","דוח צריכה","כמה קונים מכל מוצר בתקופה שבוחרים, ממוצע לחודש ולשבוע והשוואה לתקופה הקודמת."],
+    ["📊","דוחות ותקציב","הוצאה לפי קטגוריה ולפי חודש, תקציב חודשי, ‎„לאן הלך הכסף“ ופיקדון בקבוקים."],
+    ["📷","סורק ברקודים","סורק מהיר עם צליל ו־✓, כפתור צף שאפשר להזיז, וכל סוגי הברקודים הנהוגים."],
+    ["📤","שיתוף וייצוא","ייצוא לאקסל, שליחה בווטסאפ, הדפסת רשימת קניות וגיבוי מלא."]];
+  const ver=(typeof APP_VER!=="undefined"&&!/__/.test(APP_VER))?APP_VER:"";
+  openModal(`<div style="text-align:center;background:linear-gradient(135deg,#ff5d8f,#ff9f1c 60%,#ffd23f);border-radius:18px;padding:18px 12px;color:#2b1030">
+      <div style="font-size:44px;line-height:1">🛒</div>
+      <h2 style="margin:6px 0 2px;font-size:24px">מעקב קניות ומחירים</h2>
+      <div style="font-size:15px">פותח על ידי</div>
+      <div style="font-size:26px;font-weight:800;margin-top:2px">אבידן קוטאי</div>
+      ${ver?`<div style="font-size:12px;margin-top:6px;opacity:.8">גרסה ${esc(ver)}</div>`:""}
+    </div>
+    <p style="margin:14px 0 6px;font-size:15px">אפליקציה אישית למעקב אחרי קניות הבית: מה קונים, כמה זה עולה, כל כמה זמן – ואיפה הכי משתלם לקנות.</p>
+    ${F.map(f=>`<div class="li" style="align-items:flex-start"><span style="font-size:26px;flex:none">${f[0]}</span><span class="nm"><b>${f[1]}</b><small style="font-size:14px;line-height:1.5">${f[2]}</small></span></div>`).join("")}
+    <p style="margin:12px 0 0;font-size:12px;color:var(--muted)">המחירים מקבצי שקיפות המחירים שהרשתות מפרסמות לפי חוק, מחירי מדף בלי מבצעים. הנתונים שלך נשמרים אצלך בלבד.</p>
+    <button class="btn" data-close style="width:100%;margin-top:14px">סגור 👍</button>`);
+}
+$("#aboutBtn").addEventListener("click",showAbout);$("#aboutBtn2").addEventListener("click",showAbout);
+
 /* ---------- הגדרות ---------- */
 function keyState(){const k=getKey();$("#keyState").textContent=k?"✅ יש מפתח שמור ("+k.slice(0,10)+"…)":"אין מפתח שמור"}
 $("#keySave").addEventListener("click",()=>{const v=$("#apiKey").value.trim();if(!/^sk-ant-/.test(v))return toast("המפתח צריך להתחיל ב־sk-ant-");try{localStorage.setItem(KEYK,v)}catch(e){return toast("⚠️ לא הצלחתי לשמור")}$("#apiKey").value="";keyState();toast("✅ המפתח נשמר");$("#scanMsg").textContent=""});
@@ -1261,7 +1289,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-182910";
+const APP_VER="20261216-190322";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
