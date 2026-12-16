@@ -660,6 +660,33 @@ function receiptCompare(rec){
     <p style="margin:6px 0 0;font-size:12px;color:var(--muted)">לפי מחירי מדף מ־${esc(pdbLabel(PDB))}, בלי מבצעים. כל רשת מושווית רק על המוצרים שיש לה.</p>
     <div id="eqBox" data-rid="${esc(rec.id)}" style="margin-top:14px">${rec.equiv?equivHtml(rec):`<button class="btn" data-eqrun="${esc(rec.id)}" style="width:100%;background:linear-gradient(120deg,#3a86ff,#8338ec)">🤖 ואם הייתי קונה מוצרים דומים – גם ממותג אחר?</button>`}</div>`;
 }
+/* ---------- תחליף ממותג אחר ברשת שנבחרה ---------- */
+function altList(x){const ci=PDB?PDB.chains.indexOf(CFG.shopAt):-1;if(ci<0)return[];
+  return eqCandidates({name:x.name,unit:isKg(x)?"ק״ג":"יח׳",bc:x.bc},80).filter(bc=>String(bc)!==String(x.bc)&&PDB.items[bc][1][ci]!=null).slice(0,15).map(bc=>({bc,name:PDB.items[bc][0],p:PDB.items[bc][1][ci]}))}
+function showAlts(id){
+  const x=LIST.find(i=>i.id===id);if(!x)return;const chain=short(CFG.shopAt||"");let L=altList(x),aiDone=false;
+  const back=$("#lastScan")&&LIVE?null:true;
+  const draw=()=>{const html=`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🔄 תחליף ב${esc(chain)}</h2><button class="btn gray small" id="altX">✖</button></div>
+    <p style="margin:6px 0 10px">במקום: <b>${esc(x.name)}</b></p>
+    ${L.length?L.map((a,i)=>`<div class="li"><span class="nm">${a.ok?"✅ ":""}${esc(a.name)}<small>${esc(a.bc)}</small></span><b>${money(a.p)}</b><button class="btn green small" data-pick="${i}">בחר</button></div>`).join("")
+      :'<div class="empty" style="padding:14px">לא מצאתי מוצרים דומים ברשת הזאת 🤷‍♂️</div>'}
+    ${L.length&&!aiDone&&(sample||getKey())?'<button class="btn" id="altAi" style="width:100%;margin-top:10px;background:linear-gradient(120deg,#3a86ff,#8338ec)">🤖 תן ל־Claude לסנן רק תחליפים מתאימים</button>':""}
+    <p style="font-size:12px;color:var(--muted);margin:8px 0 0">מוצרים עם שם דומה שנמכרים ב${esc(chain)}. ${aiDone?"✅ = Claude אישר כתחליף מתאים":"בדוק שזה באמת אותו סוג ואותו גודל."}</p>`;
+    if(LIVE&&$("#lastScan")){const b=$("#lastScan");b.innerHTML=`<div style="background:var(--card);border:3px solid #14a89b;border-radius:16px;padding:12px;margin-top:10px;max-height:46vh;overflow:auto">${html}</div>`}else openModal(html);
+    $("#altX").onclick=()=>{if(LIVE&&$("#lastScan"))lastScan(x.bc);else closeModal()};
+    $$("[data-pick]").forEach(b=>b.onclick=()=>{const a=L[+b.dataset.pick];const old=x.name;x.name=a.name;x.bc=a.bc;x.price=a.p;x.unit=PDB.items[a.bc][2]?"ק״ג":"יח׳";putList();
+      if(LIVE&&$("#lastScan")){lastCode=a.bc;lastScan(a.bc)}else closeModal();toast("🔄 "+old+" ← "+a.name)});
+    const ai=$("#altAi");if(ai)ai.onclick=async()=>{ai.disabled=true;ai.innerHTML='<span class="spin"></span> Claude בודק…';
+      const prompt=`A shopper wanted: "${x.name}". It is not sold in this store. Which of these products are a fair substitute (same kind of product and variant, similar size within about ±25%, any brand)? Reject items that only share a word.
+Return ONLY a JSON array of the matching barcodes, best first, e.g. ["123","456"]. Return [] if none.
+${L.map(a=>`- ${a.bc}: ${a.name}`).join("\n")}`;
+      try{const t=await aiText(prompt),m=t.match(/\[[\s\S]*?\]/);const ok=m?JSON.parse(m[0]).map(String):[];
+        L=ok.map(bc=>L.find(a=>String(a.bc)===bc)).filter(Boolean).map(a=>({...a,ok:true}));aiDone=true;draw();if(!L.length)toast("Claude לא מצא תחליף מתאים")}
+      catch(e){ai.disabled=false;ai.textContent="⚠️ נכשל – נסה שוב"}};
+  };draw();
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-alt]");if(b){e.preventDefault();e.stopPropagation();showAlts(b.dataset.alt)}},true);
+
 /* ---------- השוואה עם מוצרים דומים (Claude בוחר תחליפים) ---------- */
 const EQ_STOP=new Set("של עם ללא בלי מארז אריזת יח יחידות גרם גר ליטר מל קג קילו ארוז טרי חדש במבצע".split(" "));
 const eqToks=t=>norm(t).split(" ").filter(w=>w.length>1&&!/^\d+(\.\d+)?$/.test(w)&&!EQ_STOP.has(w));
@@ -848,7 +875,7 @@ function renderList(){
     if(ci>=0&&P.here!=null&&P.best){hereSum+=P.here*q;bestSum+=P.best.p*q}
     let sub="";
     const na=ci>=0&&P.here==null?naInfo(x):null;if(na)naList.push(x.name);
-    if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:na?`<span class="up">⚠️ לא נמכר ב${esc(cname)}</span>`+(na.others.length?` · יש רק ב${na.others.map(esc).join(", ")}`:" · לא נמצא באף רשת במאגר"):(x.price?`מחיר אחרון: ${money(x.price)}`:"")}
+    if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:na?`<span class="up">⚠️ לא נמכר ב${esc(cname)}</span>`+(na.others.length?` · יש רק ב${na.others.map(esc).join(", ")}`:" · לא נמצא באף רשת במאגר")+`<br><button class="btn small" data-alt="${esc(x.id)}" style="margin-top:6px;background:#14a89b">🔄 הצע תחליף ב${esc(cname)}</button>`:(x.price?`מחיר אחרון: ${money(x.price)}`:"")}
     else if(x.price)sub=`מחיר אחרון: ${money(x.price)}`+(P.best&&P.best.p<x.price-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
     return `<div class="li item ${x.done?"done":""}"${na&&!x.done?' style="background:var(--nabg);border-radius:12px;padding-inline:8px"':""}><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b data-qset="${esc(x.id)}" style="cursor:pointer;min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&(q!==1||isKg(x))?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ${isKg(x)?"לק״ג":"ליח׳"}</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
     :'<div class="empty" style="padding:14px">הרשימה ריקה</div>';
@@ -950,6 +977,7 @@ function lastScan(code){const box=$("#lastScan");if(!box)return;
       <span class="qty"><button data-lsd aria-label="פחות">−</button><b style="min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-lsu aria-label="עוד">+</button></span>
       <b style="font-size:22px">${p?money(p*q):""}${p&&(q!==1||isKg(x))?`<span style="font-size:12px;font-weight:400;color:var(--muted)"> (${money(p)} ${isKg(x)?"לק״ג":"ליח׳"})</span>`:""}</b>
     </div></div>`;
+  if(na)box.firstElementChild.insertAdjacentHTML("beforeend",`<button class="btn small" data-alt="${esc(x.id)}" style="margin-top:8px;width:100%;background:#14a89b">🔄 הצע תחליף ממותג אחר ב${esc(short(CFG.shopAt))}</button>`);
   box.firstElementChild.insertAdjacentHTML("beforeend",'<div style="font-size:12px;color:var(--muted);margin-top:6px">👉 התחרטת? החלק את הכרטיס ימינה</div>');
   box.querySelector("[data-lsu]").onclick=()=>{bumpQty(x,1);putList();lastScan(code)};
   box.querySelector("[data-lsd]").onclick=()=>{bumpQty(x,-1);putList();lastScan(code)};
@@ -1371,7 +1399,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-204242";
+const APP_VER="20261216-204343";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
