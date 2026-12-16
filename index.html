@@ -104,6 +104,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 }
 .sbtn{flex:none;width:48px;height:46px;margin-top:4px;border:0;border-radius:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff;font-size:20px;cursor:pointer}
 #liActs .btn{flex:1 1 100%}
+.acwrap{position:relative}
+.ac{position:absolute;inset-inline:0;top:100%;margin-top:4px;background:var(--card);border:2px solid var(--blue);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:min(52vh,420px);overflow:auto;z-index:40;font-weight:400;color:var(--ink);text-align:start}
+.ac div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
+.ac div:hover,.ac div.on{background:var(--soft)}.ac .n{flex:1}.ac small{display:block;color:var(--muted);font-size:12px}.ac b{white-space:nowrap;font-size:14px}
+.ac mark{background:#ffd23f66;color:inherit;border-radius:3px}.ac .hd{font-size:12px;color:var(--muted);padding:6px 12px;cursor:default;background:var(--soft)}
 .li.item{flex-wrap:wrap;row-gap:6px}.li.item .nm{flex:1 1 55%}.li.item .ctl{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
 .qty{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border-radius:12px;padding:2px;flex:none}
 .qty button{width:34px;height:34px;border:0;border-radius:10px;background:var(--card);color:var(--purple);font-size:20px;font-weight:800;cursor:pointer;font-family:inherit}
@@ -173,7 +178,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
       <h2>🛒 רשימת הקניות שלי</h2>
       <button class="bigbtn" id="scanBc" style="width:100%;border:0;font-family:inherit;margin-bottom:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff">📷 סרוק ברקוד של מוצר שנגמר</button>
       <input type="file" id="bcPhoto" accept="image/*" capture="environment" class="hide">
-      <div class="row"><label style="flex:3">או הקלד שם / ברקוד<input id="liNew" list="bcList" placeholder="מה צריך לקנות?" inputmode="search"></label><button class="btn green" id="liAdd">➕ הוסף</button></div>
+      <div class="row"><label style="flex:3">או הקלד שם / ברקוד<input id="liNew" autocomplete="off" placeholder="מה צריך לקנות?" inputmode="search"></label><button class="btn green" id="liAdd">➕ הוסף</button></div>
       <label id="shopWrap" class="hide" style="display:block;margin-top:14px;font-size:14px;color:var(--muted);font-weight:600">🏪 אני קונה ב־<select id="shopAt"></select></label>
       <div id="liSum"></div>
       <div id="liItems" style="margin-top:12px"></div>
@@ -190,7 +195,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
     <div class="card">
       <h2>📦 כמה אני קונה?</h2>
       <div class="row">
-        <label style="flex:2;min-width:200px">מוצר או ברקוד<span class="withscan"><input id="uProd" list="bcList" placeholder="למשל: עגבניות"><button type="button" class="sbtn" id="uScan" aria-label="סרוק ברקוד">📷</button></span></label>
+        <label style="flex:2;min-width:200px">מוצר או ברקוד<span class="withscan"><input id="uProd" autocomplete="off" placeholder="למשל: עגבניות"><button type="button" class="sbtn" id="uScan" aria-label="סרוק ברקוד">📷</button></span></label>
         <label>מתאריך<input type="date" id="uFrom"></label>
         <label>עד תאריך<input type="date" id="uTo"></label>
       </div>
@@ -218,7 +223,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
       <div class="row">
         <label>מתאריך<input type="date" id="fFrom"></label>
         <label>עד תאריך<input type="date" id="fTo"></label>
-        <label>חיפוש מוצר / ברקוד<span class="withscan"><input id="fText" placeholder="למשל: קולה"><button type="button" class="sbtn" id="fScan" aria-label="סרוק ברקוד">📷</button></span></label>
+        <label>חיפוש מוצר / ברקוד<span class="withscan"><input id="fText" placeholder="למשל: קולה" autocomplete="off"><button type="button" class="sbtn" id="fScan" aria-label="סרוק ברקוד">📷</button></span></label>
         <label>קטגוריה<select id="fCat"></select></label>
       </div>
       <div class="quick">
@@ -256,7 +261,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   <section id="tab-products" class="hide">
     <div class="card">
       <h2>🏷️ מחירים ותדירות קנייה</h2>
-      <div class="row"><label>חיפוש<span class="withscan"><input id="pText" placeholder="שם מוצר או ברקוד"><button type="button" class="sbtn" id="pScan" aria-label="סרוק ברקוד">📷</button></span></label>
+      <div class="row"><label>חיפוש<span class="withscan"><input id="pText" placeholder="שם מוצר או ברקוד" autocomplete="off"><button type="button" class="sbtn" id="pScan" aria-label="סרוק ברקוד">📷</button></span></label>
         <label>מיון<select id="pSort"><option value="spent">הכי הרבה כסף</option><option value="times">הכי הרבה פעמים</option>
           <option value="change">שינוי מחיר</option><option value="next">צפי קנייה הבאה</option><option value="name">שם</option></select></label></div>
       <p style="font-size:13px;color:var(--muted);margin:10px 0">לחץ על מוצר לגרף המחירים שלו 📈</p>
@@ -561,14 +566,14 @@ function fillLists(){const K=knownProducts();
   $("#bcList").innerHTML=Object.values(K).map(l=>`<option value="${esc(l.bc)}">${esc(l.name)}</option><option value="${esc(l.name)}">${esc(l.bc)}</option>`).join("");
   $("#storeList").innerHTML=[...new Set(RECS.map(r=>r.store))].map(s=>`<option value="${esc(s)}">`).join("")}
 function addLine(){const tr=document.createElement("tr");
-  tr.innerHTML=`<td><span class="withscan"><input class="iBc" list="bcList" placeholder="ברקוד"><button type="button" class="sbtn iScan" aria-label="סרוק ברקוד">📷</button></span></td><td><input class="iName" placeholder="שם"></td><td><input class="iQty" type="number" step="0.001" value="1" style="width:80px"></td><td><input class="iPrice" type="number" step="0.01" style="width:90px"></td><td><input class="iDisc" type="number" step="0.01" value="0" style="width:75px"></td><td class="iTot">0.00</td><td><button class="btn pink small">✖</button></td>`;
+  tr.innerHTML=`<td><span class="withscan"><input class="iBc" placeholder="ברקוד" autocomplete="off"><button type="button" class="sbtn iScan" aria-label="סרוק ברקוד">📷</button></span></td><td><input class="iName" placeholder="שם" autocomplete="off"></td><td><input class="iQty" type="number" step="0.001" value="1" style="width:80px"></td><td><input class="iPrice" type="number" step="0.01" style="width:90px"></td><td><input class="iDisc" type="number" step="0.01" value="0" style="width:75px"></td><td class="iTot">0.00</td><td><button class="btn pink small">✖</button></td>`;
   tr.querySelector(".btn.pink").onclick=()=>{tr.remove();calcNew()};
   tr.querySelector(".iScan").onclick=()=>scanCode(code=>{const i=tr.querySelector(".iBc");i.value=code;i.dispatchEvent(new Event("change"));
     if(!tr.querySelector(".iName").value){const d=pdbGet(code);if(d){tr.querySelector(".iName").value=d.name;if(d.min)tr.querySelector(".iPrice").value=d.min.p;calcNew()}}
     toast(tr.querySelector(".iName").value?"✅ "+tr.querySelector(".iName").value:"ברקוד "+code)});
   tr.querySelector(".iBc").addEventListener("change",e=>{const v=e.target.value.trim(),K=knownProducts(),p=K[v]||Object.values(K).find(x=>x.name===v);
     if(p){e.target.value=p.bc;tr.querySelector(".iName").value=p.name;tr.querySelector(".iPrice").value=p.price;tr.dataset.cat=p.cat;tr.dataset.unit=p.unit;calcNew()}});
-  tr.querySelectorAll("input").forEach(i=>i.addEventListener("input",calcNew));$("#newLines tbody").appendChild(tr)}
+  tr.querySelectorAll("input").forEach(i=>i.addEventListener("input",calcNew));$("#newLines tbody").appendChild(tr);if(typeof acRow==="function")acRow(tr)}
 function calcNew(){let s=0;$$("#newLines tbody tr").forEach(tr=>{const t=(+tr.querySelector(".iQty").value||0)*(+tr.querySelector(".iPrice").value||0)-(+tr.querySelector(".iDisc").value||0);tr.querySelector(".iTot").textContent=t.toFixed(2);s+=t});$("#nTotal").textContent=s.toFixed(2)}
 $("#addLine").addEventListener("click",addLine);
 $("#saveRec").addEventListener("click",async()=>{
@@ -960,6 +965,47 @@ $("#liWa").addEventListener("click",()=>{const L=LIST.filter(x=>!x.done);if(!L.l
   const t="🛒 *רשימת קניות*\n\n"+L.map(x=>"☐ "+x.name+(qTxt(x)?" "+qTxt(x):"")).join("\n");
   openModal(`<h2 style="margin-top:0">💬 שליחת הרשימה</h2><textarea rows="8" readonly id="waTxt"></textarea><div class="row" style="margin-top:10px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">💬 פתח בווטסאפ</a><button class="btn" id="waCopy">📋 העתק</button><button class="btn gray" data-close>סגור</button></div>`);
   $("#waTxt").value=t;$("#waCopy").onclick=()=>navigator.clipboard.writeText(t).then(()=>toast("✅ הועתק"),()=>toast("סמן והעתק"))});
+
+/* ---------- השלמה אוטומטית ממאגר המוצרים ---------- */
+let AC_IDX=null,AC_KEY="";
+const norm=t=>String(t||"").toLowerCase().replace(/[״"׳'`.,\-()]/g," ").replace(/\s+/g," ").trim();
+function acIndex(){const key=(PDB?PDB.v+PDB.t:"")+"|"+RECS.length;if(AC_IDX&&AC_KEY===key)return AC_IDX;AC_KEY=key;
+  const m=new Map();
+  allLines().forEach(l=>m.set(l.bc,{bc:l.bc,name:l.name,mine:true,price:+l.price,kg:l.unit==="ק״ג",cat:l.cat}));
+  if(PDB)for(const bc in PDB.items){const v=PDB.items[bc],ps=v[1].filter(x=>x!=null),min=ps.length?Math.min(...ps):0;const h=m.get(bc);
+    if(h){h.min=min;continue}m.set(bc,{bc,name:v[0],mine:false,price:min,min,kg:!!v[2]})}
+  AC_IDX=[...m.values()].map(x=>({...x,n:norm(x.name)}));return AC_IDX}
+function acSearch(q,lim=80){q=norm(q);if(!q)return[];const words=q.split(" "),digits=/^\d{3,}$/.test(q),out=[];
+  for(const x of acIndex()){if(digits?!x.bc.includes(q):!words.every(w=>x.n.includes(w)))continue;
+    const sc=(x.mine?0:100)+(x.n.startsWith(words[0])?0:10)+(x.n.split(" ").some(t=>t.startsWith(words[0]))?0:5)+Math.min(x.n.length,60)/60;out.push([sc,x])}
+  return out.sort((a,b)=>a[0]-b[0]).slice(0,lim).map(a=>a[1])}
+function hl(name,q){let h=esc(name);norm(q).split(" ").filter(w=>w.length>0).forEach(w=>{const re=new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi");h=h.replace(re,"<mark>$1</mark>")});return h}
+function attachAC(inp,onPick,opts={}){
+  const host=inp.parentElement;host.classList.add("acwrap");let box=null,items=[],sel=-1,timer=0;
+  const close=()=>{if(box){box.remove();box=null}sel=-1};
+  const pick=i=>{const x=items[i];if(!x)return;close();onPick(x,inp)};
+  const draw=()=>{const q=inp.value;if(norm(q).length<(opts.min||2)){close();return}
+    items=acSearch(q);if(!items.length){close();return}
+    if(!box){box=document.createElement("div");box.className="ac";host.appendChild(box);
+      box.addEventListener("pointerdown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(+d.dataset.i)}})}
+    let lastMine=null;box.innerHTML=items.map((x,i)=>{let hd="";if(x.mine!==lastMine){hd=`<div class="hd">${x.mine?"⭐ קניתי בעבר":"🏪 מהמאגר של הרשתות"}</div>`;lastMine=x.mine}
+      return hd+`<div data-i="${i}" class="${i===sel?"on":""}"><span class="n">${hl(x.name,q)}<small>${esc(x.bc)}${x.cat?" · "+esc(x.cat):""}</small></span><b>${x.price?money(x.price)+(x.kg?"<small>לק״ג</small>":""):""}</b></div>`}).join("")};
+  inp.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(draw,90)});
+  inp.addEventListener("focus",()=>{if(norm(inp.value).length>=(opts.min||2))draw()});
+  inp.addEventListener("blur",()=>setTimeout(close,150));
+  inp.addEventListener("keydown",e=>{if(!box)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=Math.max(0,Math.min(items.length-1,sel+(e.key==="ArrowDown"?1:-1)));draw()}
+    else if(e.key==="Enter"&&sel>=0){e.preventDefault();e.stopImmediatePropagation();pick(sel)}else if(e.key==="Escape")close()},true);
+}
+function listAddItem(x){
+  if(x.mine)addToList(x.name,x.bc);
+  else{const ex=LIST.find(i=>!i.done&&i.bc===x.bc);if(ex)bumpQty(ex,1);else LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,5),name:x.name,bc:x.bc,price:x.price||0,unit:x.kg?"ק״ג":"יח׳",qty:1,done:false})}
+  putList();toast("✅ "+x.name)}
+attachAC($("#liNew"),(x,inp)=>{inp.value="";listAddItem(x)});
+attachAC($("#uProd"),(x,inp)=>{inp.value=x.name;$("#uPick").innerHTML="";if(x.mine){uSel=x.bc;renderUsage()}else{uSel=null;renderUsage();toast("עוד לא קנית את "+x.name)}});
+attachAC($("#pText"),(x,inp)=>{inp.value=x.name;renderProducts();if(x.mine)showProduct(x.bc);else openModal(`<h2 style="margin-top:0">🔎 ${esc(x.name)}</h2><p>עוד לא קנית את המוצר הזה, אז אין לו היסטוריה אצלך.</p>${chainPricesHtml(x.bc,0)}<button class="btn" data-close style="width:100%;margin-top:12px">סגור</button>`)});
+attachAC($("#fText"),(x,inp)=>{inp.value=x.mine?x.bc:x.name;renderReport()});
+function acRow(tr){const fill=x=>{tr.querySelector(".iBc").value=x.bc;tr.querySelector(".iName").value=x.name;if(x.price)tr.querySelector(".iPrice").value=x.price;tr.dataset.unit=x.kg?"ק״ג":"יח׳";if(x.cat)tr.dataset.cat=x.cat;calcNew()};
+  attachAC(tr.querySelector(".iName"),fill);attachAC(tr.querySelector(".iBc"),fill,{min:3})}
 
 /* ---------- סריקה בשדות החיפוש ---------- */
 const bcName=code=>{const K=knownProducts(),p=K[code]||Object.values(K).find(x=>x.bc.replace(/^0+/,"")===String(code).replace(/^0+/,""));if(p)return {bc:p.bc,name:p.name,mine:true};const d=pdbGet(code);return d?{bc:code,name:d.name,mine:false}:null};
