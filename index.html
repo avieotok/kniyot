@@ -194,7 +194,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
       <div id="liItems" style="margin-top:12px"></div>
       <div id="liCmp"></div>
       <div class="row" id="liActs" style="margin-top:12px;gap:8px">
-        <button class="btn gray" id="liClear">✅ סיימתי – נקה מה שבעגלה</button>
+        <button class="btn gray" id="liClear">✅ סיימתי קנייה</button>
         <button class="btn pink" id="liDelAll">🗑️ מחק את כל הרשימה</button>
         <button class="btn wa" id="liWa">📤 שלח / הדפס את הרשימה</button>
       </div>
@@ -549,7 +549,7 @@ function preview(d){
   let date=/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")?d.date:today();
   const draw=()=>{
     const sum=r2(lines.reduce((s,l)=>s+lineNet(l),0)),rt=+d.receiptTotal||0,ok=!rt||Math.abs(sum-rt)<0.06;
-    openModal(`<h2 style="margin-top:0">🤖 זה מה שקראתי</h2>
+    openModal(`<h2 style="margin-top:0">${esc(d._title||"🤖 זה מה שקראתי")}</h2>
     <div class="row"><label>תאריך<input type="date" id="pvDate" value="${esc(date)}"></label><label>חנות<input id="pvStore" value="${esc(d.store||"")}"></label></div>
     <p style="font-size:18px;font-weight:700;margin:12px 0;color:${ok?"#14a89b":"#e63946"}">${ok?"✅":"⚠️"} סה״כ שורות: ${money(sum)}${rt?" · בקבלה: "+money(rt):""}${ok?"":" – יש הפרש, בדוק את השורות"}</p>
     <div class="scroll" style="max-height:48vh"><table class="tbl"><thead><tr><th>מוצר</th><th>כמות</th><th>מחיר</th><th>סה״כ</th><th></th></tr></thead><tbody>
@@ -988,7 +988,27 @@ let LIST_UNDO=null;
 function undoToast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.style.display="flex";d.style.gap="12px";d.style.alignItems="center";
   d.innerHTML=`<span>${esc(msg)}</span><button class="btn small" style="background:#ffd23f;color:#2b1030">↩️ בטל</button>`;
   d.querySelector("button").onclick=()=>{if(LIST_UNDO){LIST=LIST_UNDO;LIST_UNDO=null;putList();toast("↩️ הרשימה שוחזרה")}d.remove()};document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
-$("#liClear").addEventListener("click",()=>{const n=LIST.filter(x=>x.done).length;if(!n)return toast("אין מוצרים מסומנים בעגלה");LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=LIST.filter(x=>!x.done);putList();undoToast(`✅ ${n} מוצרים הוסרו`)});
+function clearCart(){const n=LIST.filter(x=>x.done).length;LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=LIST.filter(x=>!x.done);putList();return n}
+$("#liClear").addEventListener("click",()=>{
+  const cart=LIST.filter(x=>x.done);if(!cart.length)return toast("אין מוצרים מסומנים בעגלה");
+  const shop=CFG.shopAt?short(CFG.shopAt):"",tot=cart.reduce((s,x)=>s+listPriceAt(x)*qOf(x),0);
+  openModal(`<h2 style="margin-top:0">🎉 סיימת קנייה${shop?" ב"+esc(shop):""}!</h2>
+    <p style="margin:0 0 12px">${cart.length} מוצרים בעגלה · בערך ${money(tot)}</p>
+    <p style="margin:0 0 12px;font-weight:700">כדי שהקנייה תיכנס לדוח הצריכה – צלם את החשבונית:</p>
+    <button class="btn green" id="finCam" style="width:100%;font-size:18px;min-height:56px">📸 צלם את החשבונית עכשיו</button>
+    <button class="btn" id="finGal" style="width:100%;margin-top:8px">🖼️ בחר צילום חשבונית מהגלריה</button>
+    <button class="btn orange" id="finCart" style="width:100%;margin-top:8px">✍️ אין חשבונית – שמור את מה שבעגלה כקנייה</button>
+    <button class="btn gray" id="finSkip" style="width:100%;margin-top:8px">רק לנקות, בלי לשמור</button>`);
+  const toScan=inp=>{clearCart();closeModal();$('[data-tab="scan"]').click();$("#clearPick").click();inp.click();toast("📸 צלם את החשבונית – אפשר בכמה חלקים, ואז \"נתח את הקבלה\"")};
+  $("#finCam").onclick=()=>toScan($("#cam"));
+  $("#finGal").onclick=()=>toScan($("#pick"));
+  $("#finSkip").onclick=()=>{const n=clearCart();closeModal();undoToast(`✅ ${n} מוצרים הוסרו`)};
+  $("#finCart").onclick=()=>{
+    const K=knownProducts(),lines=cart.map(x=>{const h=x.bc?K[x.bc]:null;return {bc:x.bc||"",name:x.name,cat:h?h.cat:"שונות",qty:qOf(x),unit:isKg(x)?"ק״ג":"יח׳",price:listPriceAt(x),disc:0}});
+    clearCart();closeModal();preview({date:today(),store:CFG.shopAt||"",receiptTotal:null,lines,_title:"🛒 הקנייה מהעגלה – בדוק ושמור"});
+    toast("בדוק את המחירים ולחץ \"שמור\"");
+  };
+});
 $("#liDelAll").addEventListener("click",async()=>{if(!LIST.length)return toast("הרשימה כבר ריקה");if(!(await ask(`למחוק את כל ${LIST.length} המוצרים ברשימה?`,"🗑️ מחק הכול")))return;LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=[];putList();undoToast("🗑️ הרשימה נמחקה")});
 $("#shopAt").addEventListener("change",e=>{CFG.shopAt=e.target.value;putCfg();if(!e.target.value)return toast("בלי רשת מסוימת");
   const n=LIST.filter(x=>!x.done&&naInfo(x)).length;toast(`🏪 קונה ב${short(e.target.value)}`+(n?` · ⚠️ ${n} מוצרים ברשימה לא נמכרים שם`:" · כל המוצרים ברשימה נמכרים שם 👍"))});
@@ -1160,7 +1180,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-175850";
+const APP_VER="20261216-180213";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
