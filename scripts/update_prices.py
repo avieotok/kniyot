@@ -63,6 +63,7 @@ SOURCES = [
     ("סופר ספיר – כנפי נשרים", lambda: bina("supersapir", "7290058156016", "076")),
     ("רמי לוי – כנפי נשרים", lambda: cerberus("RamiLevi", "022")),
     ("אושר עד – גבעת שאול", lambda: cerberus("osherad", "003")),
+    ("יוחננוף – תלפיות", lambda: cerberus("yohananof", "020")),
 ]
 
 def main():
