@@ -63,7 +63,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .modal{position:fixed;inset:0;background:rgba(20,14,35,.6);display:flex;align-items:center;justify-content:center;padding:10px;z-index:20}
 .modal .box{background:var(--card);border-radius:22px;max-width:680px;width:100%;max-height:92vh;overflow:auto;padding:18px}
 .empty{text-align:center;color:var(--muted);padding:30px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2b2340;color:#fff;padding:12px 20px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#2b2340;color:#fff;padding:12px 20px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw}
 .tot{font-size:20px;font-weight:800;color:var(--purple)}
 .scan{background:linear-gradient(135deg,#3a86ff,#8338ec);color:#fff;text-align:center;padding:22px 16px}
 .scan h2{font-size:22px}.scan p{margin:0 0 14px}
@@ -91,7 +91,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
  .row .btn{flex:1}.row .btn.small{flex:none}
  .modal{padding:0;align-items:flex-end}
  .modal .box{border-radius:22px 22px 0 0;max-height:94vh;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}
- .toast{bottom:calc(96px + env(safe-area-inset-bottom))}
+
  .stack thead{display:none}
  .stack tr{display:grid;padding:10px 4px;border-bottom:1px solid var(--line)}
  .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}
@@ -759,15 +759,15 @@ function renderList(){
   let cart=0,left=0,bestSum=0,hereSum=0,cartN=0,leftN=0;
   $("#liItems").innerHTML=LIST.length?LIST.map(x=>{const P=priceOf(x);
     const q=qOf(x);
-    if(x.done){cart+=P.p*q;cartN+=q}else{left+=P.p*q;leftN+=q}
+    const cnt=isKg(x)?1:q;if(x.done){cart+=P.p*q;cartN+=cnt}else{left+=P.p*q;leftN+=cnt}
     if(ci>=0&&P.here!=null&&P.best){hereSum+=P.here*q;bestSum+=P.best.p*q}
     let sub="";
     if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:(x.price?`מחיר אחרון: ${money(x.price)} · אין מחיר ב${esc(cname)}`:`אין מחיר ב${esc(cname)}`)}
     else if(x.price)sub=`מחיר אחרון: ${money(x.price)}`+(P.best&&P.best.p<x.price-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
-    return `<div class="li item ${x.done?"done":""}"><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b>${q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&q>1?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ליח׳</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
+    return `<div class="li item ${x.done?"done":""}"><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b data-qset="${esc(x.id)}" style="cursor:pointer;min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&(q!==1||isKg(x))?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ${isKg(x)?"לק״ג":"ליח׳"}</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
     :'<div class="empty" style="padding:14px">הרשימה ריקה</div>';
   $("#liSum").innerHTML=LIST.length?`<div class="kpis" style="margin-top:12px"><div class="kpi k3"><span>🛒 בעגלה (${cartN})</span><b>${money(cart)}</b></div><div class="kpi k2"><span>📝 נשאר לקנות (${leftN})</span><b>${money(left)}</b></div></div>`+
-    `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר מראה את המחיר שלו בכל רשת</p>`:"";
+    `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר מראה את המחיר שלו בכל רשת · לחיצה על הכמות – להקליד כמות או ק״ג</p>`:"";
   $("#liCmp").innerHTML=ci>=0?"":listCompare();
 }
 function listCompare(){const L=LIST.filter(x=>!x.done);if(!PDB||!L.length)return"";
@@ -778,11 +778,27 @@ function listCompare(){const L=LIST.filter(x=>!x.done);if(!PDB||!L.length)return
   return `<h3 style="margin:16px 0 6px">🏪 כמה תעלה הרשימה בכל רשת</h3>`+(full.length?full.map((t,i)=>`<div class="li"${t.chain===CFG.shopAt?' style="background:var(--soft);border-radius:10px"':""}><span class="nm">${i?"":"🏆 "}${t.chain===CFG.shopAt?"⭐ ":""}${esc(t.chain)}<small>${t.n} מוצרים</small></span><b class="${i?"":"down"}">${money(t.sum)}</b></div>`).join(""):"")+
     part.map(t=>`<div class="li"><span class="nm">${esc(t.chain)}<small>יש רק ${t.n} מתוך ${known} מוצרים</small></span><b>${money(t.sum)}</b></div>`).join("")+
     (miss.length?`<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">לא במאגר: ${miss.map(esc).join(", ")}</p>`:"")}
-const qOf=x=>Math.max(1,+x.qty||1);
-function bumpQty(x,d){x.qty=Math.max(1,qOf(x)+d);return x.qty}
+/* כמות: יחידות או ק״ג */
+const isKg=x=>{if(x.unit)return x.unit==="ק״ג";const h=x.bc?allLines().filter(l=>l.bc===x.bc).pop():null;if(h)return h.unit==="ק״ג";const d=pdbGet(x.bc);return !!(d&&d.w)};
+const qOf=x=>{const q=+x.qty;return isKg(x)?(q>0?q:1):Math.max(1,Math.round(q)||1)};
+const fq=n=>String(Math.round(n*100)/100);
+const qTxt=x=>isKg(x)?fq(qOf(x))+" ק״ג":(qOf(x)>1?"× "+qOf(x):"");
+function bumpQty(x,d){const kg=isKg(x),st=kg?0.5:1;let q=qOf(x)+d*st;if(kg)q=Math.round(q*2)/2;x.qty=Math.max(st,q);return x.qty}
+function qtyModal(x){
+  openModal(`<h2 style="margin-top:0">⚖️ כמה ${esc(x.name)}?</h2>
+    <div class="row"><label style="flex:2">כמות<input type="number" id="qIn" inputmode="decimal" step="0.1" min="0.1" value="${fq(qOf(x))}" style="font-size:22px;text-align:center"></label>
+    <label>יחידה<select id="qUnit"><option value="יח׳">יחידות</option><option value="ק״ג">ק״ג</option></select></label></div>
+    <div class="quick" id="qQuick"></div>
+    <div class="row" style="margin-top:14px"><button class="btn green" id="qOk" style="flex:1">✅ אישור</button><button class="btn gray" data-close>ביטול</button></div>`);
+  $("#qUnit").value=isKg(x)?"ק״ג":"יח׳";
+  const quick=()=>{$("#qQuick").innerHTML=($("#qUnit").value==="ק״ג"?[0.5,1,1.5,2,3,5]:[1,2,3,4,6,12]).map(n=>`<button data-qv="${n}">${n}${$("#qUnit").value==="ק״ג"?" ק״ג":""}</button>`).join("")};quick();
+  $("#qUnit").onchange=quick;$("#qQuick").onclick=e=>{const b=e.target.closest("[data-qv]");if(b)$("#qIn").value=b.dataset.qv};
+  $("#qOk").onclick=()=>{const v=+$("#qIn").value;if(!(v>0))return toast("הקלד כמות");x.unit=$("#qUnit").value;x.qty=x.unit==="ק״ג"?Math.round(v*1000)/1000:Math.max(1,Math.round(v));closeModal();putList()};
+  setTimeout(()=>{const i=$("#qIn");if(i){i.focus();i.select()}},60);
+}
 function addToList(name,bc){name=String(name||"").trim();if(!name)return;const K=knownProducts(),p=K[bc]||Object.values(K).find(x=>x.name===name);
   const ex=LIST.find(x=>!x.done&&(x.name===name||(p&&x.bc===p.bc)));if(ex){bumpQty(ex,1);return}
-  LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,5),name:p?p.name:name,bc:p?p.bc:"",price:p?+p.price:0,done:false})}
+  LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,5),name:p?p.name:name,bc:p?p.bc:"",price:p?+p.price:0,unit:p?p.unit:"יח׳",qty:1,done:false})}
 $("#sugList").addEventListener("click",e=>{const b=e.target.closest("[data-sug]");if(b){const g=suggestions().find(x=>x.bc===b.dataset.sug);if(g){addToList(g.name,g.bc);putList()}}});
 $("#sugAll").addEventListener("click",()=>{suggestions().forEach(g=>addToList(g.name,g.bc));putList();toast("✅ נוספו לרשימה")});
 $("#liAdd").addEventListener("click",()=>{const v=$("#liNew").value.trim();if(!v)return;if(/^\d{4,14}$/.test(v)){onBarcode(v);$("#liNew").value="";return}addToList(v,v);$("#liNew").value="";putList()});
@@ -931,6 +947,7 @@ function itemPrices(x){
     ${PDB?`<p style="margin:8px 0 0;font-size:13px;color:var(--muted)">מחירי מדף מ־${esc(pdbLabel(PDB))}, בלי מבצעים</p>`:""}`);
 }
 $("#liItems").addEventListener("click",e=>{const qu=e.target.closest("[data-qu],[data-qd]");if(qu){const x=LIST.find(i=>i.id===(qu.dataset.qu||qu.dataset.qd));if(x){bumpQty(x,qu.dataset.qu?1:-1);putList()}return}
+  const qs=e.target.closest("[data-qset]");if(qs){const x=LIST.find(i=>i.id===qs.dataset.qset);if(x)qtyModal(x);return}
   const inf=e.target.closest("[data-info]");if(inf){const x=LIST.find(i=>i.id===inf.dataset.info);if(x)itemPrices(x);return}const b=e.target.closest("[data-rmli]");if(b){const it=LIST.find(i=>i.id===b.dataset.rmli);LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=LIST.filter(i=>i.id!==b.dataset.rmli);putList();undoToast("🗑️ "+(it?it.name:"")+" נמחק")}});
 let LIST_UNDO=null;
 function undoToast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.style.display="flex";d.style.gap="12px";d.style.alignItems="center";
@@ -940,7 +957,7 @@ $("#liClear").addEventListener("click",()=>{const n=LIST.filter(x=>x.done).lengt
 $("#liDelAll").addEventListener("click",async()=>{if(!LIST.length)return toast("הרשימה כבר ריקה");if(!(await ask(`למחוק את כל ${LIST.length} המוצרים ברשימה?`,"🗑️ מחק הכול")))return;LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=[];putList();undoToast("🗑️ הרשימה נמחקה")});
 $("#shopAt").addEventListener("change",e=>{CFG.shopAt=e.target.value;putCfg();toast(e.target.value?"🏪 קונה ב"+e.target.value.split(" –")[0]:"בלי רשת מסוימת")});
 $("#liWa").addEventListener("click",()=>{const L=LIST.filter(x=>!x.done);if(!L.length)return toast("הרשימה ריקה");
-  const t="🛒 *רשימת קניות*\n\n"+L.map(x=>"☐ "+x.name+(qOf(x)>1?" × "+qOf(x):"")).join("\n");
+  const t="🛒 *רשימת קניות*\n\n"+L.map(x=>"☐ "+x.name+(qTxt(x)?" "+qTxt(x):"")).join("\n");
   openModal(`<h2 style="margin-top:0">💬 שליחת הרשימה</h2><textarea rows="8" readonly id="waTxt"></textarea><div class="row" style="margin-top:10px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">💬 פתח בווטסאפ</a><button class="btn" id="waCopy">📋 העתק</button><button class="btn gray" data-close>סגור</button></div>`);
   $("#waTxt").value=t;$("#waCopy").onclick=()=>navigator.clipboard.writeText(t).then(()=>toast("✅ הועתק"),()=>toast("סמן והעתק"))});
 
