@@ -763,17 +763,19 @@ function renderList(){
   const priceOf=x=>{const v=PDB&&x.bc?(PDB.items[String(x.bc)]||PDB.items[String(x.bc).replace(/^0+/,"")]):null;
     const here=v&&ci>=0?v[1][ci]:null,g=pdbGet(x.bc),best=g&&g.min?g.min:null;
     return {p:here!=null?here:(+x.price||0),here,best,known:here!=null||!!x.price}};
-  let cart=0,left=0,bestSum=0,hereSum=0,cartN=0,leftN=0;
+  let cart=0,left=0,bestSum=0,hereSum=0,cartN=0,leftN=0;const naList=[];
   $("#liItems").innerHTML=LIST.length?LIST.map(x=>{const P=priceOf(x);
     const q=qOf(x);
     const cnt=isKg(x)?1:q;if(x.done){cart+=P.p*q;cartN+=cnt}else{left+=P.p*q;leftN+=cnt}
     if(ci>=0&&P.here!=null&&P.best){hereSum+=P.here*q;bestSum+=P.best.p*q}
     let sub="";
-    if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:(x.price?`מחיר אחרון: ${money(x.price)} · אין מחיר ב${esc(cname)}`:`אין מחיר ב${esc(cname)}`)}
+    const na=ci>=0&&P.here==null?naInfo(x):null;if(na)naList.push(x.name);
+    if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:na?`<span class="up">⚠️ לא נמכר ב${esc(cname)}</span>`+(na.others.length?` · יש רק ב${na.others.map(esc).join(", ")}`:" · לא נמצא באף רשת במאגר"):(x.price?`מחיר אחרון: ${money(x.price)}`:"")}
     else if(x.price)sub=`מחיר אחרון: ${money(x.price)}`+(P.best&&P.best.p<x.price-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
-    return `<div class="li item ${x.done?"done":""}"><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b data-qset="${esc(x.id)}" style="cursor:pointer;min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&(q!==1||isKg(x))?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ${isKg(x)?"לק״ג":"ליח׳"}</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
+    return `<div class="li item ${x.done?"done":""}"${na&&!x.done?' style="background:#fff0f0;border-radius:12px;padding-inline:8px"':""}><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b data-qset="${esc(x.id)}" style="cursor:pointer;min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&(q!==1||isKg(x))?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ${isKg(x)?"לק״ג":"ליח׳"}</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
     :'<div class="empty" style="padding:14px">הרשימה ריקה</div>';
   $("#liSum").innerHTML=LIST.length?`<div class="kpis" style="margin-top:12px"><div class="kpi k3"><span>🛒 בעגלה (${cartN})</span><b>${money(cart)}</b></div><div class="kpi k2"><span>📝 נשאר לקנות (${leftN})</span><b>${money(left)}</b></div></div>`+
+    (naList.length?`<div style="margin-top:10px;background:#fff0f0;border:2px solid #e63946;border-radius:14px;padding:10px 12px;font-size:15px">⚠️ <b>${naList.length} מוצרים לא נמכרים ב${esc(cname)}:</b> ${naList.map(esc).join(", ")}</div>`:"")+
     `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר מראה את המחיר שלו בכל רשת · לחיצה על הכמות – להקליד כמות או ק״ג</p>`:"";
   $("#liCmp").innerHTML=ci>=0?"":listCompare();
 }
@@ -787,6 +789,13 @@ function listCompare(){const L=LIST.filter(x=>!x.done);if(!PDB||!L.length)return
     (miss.length?`<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">לא במאגר: ${miss.map(esc).join(", ")}</p>`:"")}
 /* כמות: יחידות או ק״ג */
 const isKg=x=>{if(x.unit)return x.unit==="ק״ג";const h=x.bc?allLines().filter(l=>l.bc===x.bc).pop():null;if(h)return h.unit==="ק״ג";const d=pdbGet(x.bc);return !!(d&&d.w)};
+/* האם המוצר נמכר ברשת שנבחרה */
+function avail(bc){if(!PDB||!bc)return null;const v=PDB.items[String(bc)]||PDB.items[String(bc).replace(/^0+/,"")];if(!v)return {known:false,chains:[]};
+  return {known:true,chains:PDB.chains.filter((c,i)=>v[1][i]!=null)}}
+const short=c=>c.split(" –")[0];
+function naInfo(x){if(!CFG.shopAt||!PDB||!PDB.chains.includes(CFG.shopAt)||!x.bc)return null;const a=avail(x.bc);if(!a)return null;
+  if(a.chains.includes(CFG.shopAt))return null;return {others:a.chains.filter(c=>c!==CFG.shopAt).map(short),known:a.known}}
+function naToast(bc,name){const n=naInfo({bc});if(!n)return;toast(`⚠️ ${name} לא נמכר ב${short(CFG.shopAt)}`+(n.others.length?` – יש רק ב${n.others.join(" וב")}`:" – לא נמצא באף רשת במאגר"))}
 const qOf=x=>{const q=+x.qty;return isKg(x)?(q>0?q:1):Math.max(1,Math.round(q)||1)};
 const fq=n=>String(Math.round(n*100)/100);
 const qTxt=x=>isKg(x)?fq(qOf(x))+" ק״ג":(qOf(x)>1?"× "+qOf(x):"");
@@ -851,9 +860,10 @@ function onBarcode(code){
   code=String(code).trim();const g=code.match(/(?:^|\(|\x1d|\]d2)01\)?(\d{14})/);if(g)code=g[1];if(/^\d{14}$/.test(code)&&code[0]==="0")code=code.slice(1);const K=knownProducts();
   let p=K[code]||K[code.replace(/^0+/,"")]||Object.values(K).find(x=>x.bc.replace(/^0+/,"")===code.replace(/^0+/,""));
   if(p){const was=LIST.some(x=>!x.done&&x.bc===p.bc);addToList(p.name,p.bc);putList();
-    const msg=was?`➕ ${p.name} × ${qOf(LIST.find(x=>!x.done&&x.bc===p.bc)||{})}`:`✅ נוסף: ${p.name}`;toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
+    const nx=naInfo({bc:p.bc}),msg=(was?`➕ ${p.name} × ${qOf(LIST.find(x=>!x.done&&x.bc===p.bc)||{})}`:`✅ נוסף: ${p.name}`)+(nx?` · ⚠️ לא נמכר ב${short(CFG.shopAt)}`:"");toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
   const d=pdbGet(code);
   if(d){const ex=LIST.find(x=>!x.done&&x.bc===code),was=!!ex;if(ex)bumpQty(ex,1);else LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,5),name:d.name,bc:code,price:d.min?d.min.p:0,done:false});putList();
+    const nx=naInfo({bc:code});if(nx&&!was){naToast(code,d.name);const st=$("#scanSt");if(st)st.textContent="⚠️ "+d.name+" לא נמכר ב"+short(CFG.shopAt);return true}
     const msg=was?`➕ ${d.name} × ${qOf(ex)}`:`✅ נוסף: ${d.name}${d.min?` · הכי זול: ${money(d.min.p)} ב${d.min.chain.split(" –")[0]}`:""}`;toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
   stopLive();askName(code);return false;
 }
@@ -962,7 +972,8 @@ function undoToast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove(
   d.querySelector("button").onclick=()=>{if(LIST_UNDO){LIST=LIST_UNDO;LIST_UNDO=null;putList();toast("↩️ הרשימה שוחזרה")}d.remove()};document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
 $("#liClear").addEventListener("click",()=>{const n=LIST.filter(x=>x.done).length;if(!n)return toast("אין מוצרים מסומנים בעגלה");LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=LIST.filter(x=>!x.done);putList();undoToast(`✅ ${n} מוצרים הוסרו`)});
 $("#liDelAll").addEventListener("click",async()=>{if(!LIST.length)return toast("הרשימה כבר ריקה");if(!(await ask(`למחוק את כל ${LIST.length} המוצרים ברשימה?`,"🗑️ מחק הכול")))return;LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=[];putList();undoToast("🗑️ הרשימה נמחקה")});
-$("#shopAt").addEventListener("change",e=>{CFG.shopAt=e.target.value;putCfg();toast(e.target.value?"🏪 קונה ב"+e.target.value.split(" –")[0]:"בלי רשת מסוימת")});
+$("#shopAt").addEventListener("change",e=>{CFG.shopAt=e.target.value;putCfg();if(!e.target.value)return toast("בלי רשת מסוימת");
+  const n=LIST.filter(x=>!x.done&&naInfo(x)).length;toast(`🏪 קונה ב${short(e.target.value)}`+(n?` · ⚠️ ${n} מוצרים ברשימה לא נמכרים שם`:" · כל המוצרים ברשימה נמכרים שם 👍"))});
 $("#liWa").addEventListener("click",()=>{const L=LIST.filter(x=>!x.done);if(!L.length)return toast("הרשימה ריקה");
   const t="🛒 *רשימת קניות*\n\n"+L.map(x=>"☐ "+x.name+(qTxt(x)?" "+qTxt(x):"")).join("\n");
   openModal(`<h2 style="margin-top:0">💬 שליחת הרשימה</h2><textarea rows="8" readonly id="waTxt"></textarea><div class="row" style="margin-top:10px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">💬 פתח בווטסאפ</a><button class="btn" id="waCopy">📋 העתק</button><button class="btn gray" data-close>סגור</button></div>`);
@@ -1015,7 +1026,7 @@ function attachAC(inp,onPick,opts={}){
 function listAddItem(x){
   if(x.mine)addToList(x.name,x.bc);
   else{const ex=LIST.find(i=>!i.done&&i.bc===x.bc);if(ex)bumpQty(ex,1);else LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,5),name:x.name,bc:x.bc,price:x.price||0,unit:x.kg?"ק״ג":"יח׳",qty:1,done:false})}
-  putList();toast("✅ "+x.name)}
+  putList();if(naInfo({bc:x.bc}))naToast(x.bc,x.name);else toast("✅ "+x.name)}
 attachAC($("#liNew"),(x,inp)=>{inp.value="";listAddItem(x)});
 attachAC($("#uProd"),(x,inp)=>{inp.value=x.name;$("#uPick").innerHTML="";if(x.mine){uSel=x.bc;renderUsage()}else{uSel=null;renderUsage();toast("עוד לא קנית את "+x.name)}});
 attachAC($("#pText"),(x,inp)=>{inp.value=x.name;renderProducts();if(x.mine)showProduct(x.bc);else openModal(`<h2 style="margin-top:0">🔎 ${esc(x.name)}</h2><p>עוד לא קנית את המוצר הזה, אז אין לו היסטוריה אצלך.</p>${chainPricesHtml(x.bc,0)}<button class="btn" data-close style="width:100%;margin-top:12px">סגור</button>`)});
