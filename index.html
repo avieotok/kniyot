@@ -868,8 +868,10 @@ const isKg=x=>{if(x.unit)return x.unit==="ק״ג";const h=x.bc?allLines().filter
 function avail(bc){if(!PDB||!bc)return null;const v=PDB.items[String(bc)]||PDB.items[String(bc).replace(/^0+/,"")];if(!v)return {known:false,chains:[]};
   return {known:true,chains:PDB.chains.filter((c,i)=>v[1][i]!=null)}}
 const short=c=>c.split(" –")[0];
-function naInfo(x){if(!CFG.shopAt||!PDB||!PDB.chains.includes(CFG.shopAt)||!x.bc)return null;const a=avail(x.bc);if(!a)return null;
-  if(a.chains.includes(CFG.shopAt))return null;return {others:a.chains.filter(c=>c!==CFG.shopAt).map(short),known:a.known}}
+function naInfo(x){const bc=x.bc;if(!CFG.shopAt||!PDB||!PDB.chains.includes(CFG.shopAt)||!x.bc)return null;const a=avail(x.bc);if(!a)return null;
+  if(a.chains.includes(CFG.shopAt))return null;const v=PDB.items[String(bc)]||PDB.items[String(bc).replace(/^0+/,"")];
+  const op=a.chains.filter(c=>c!==CFG.shopAt).map(c=>({c:short(c),p:v?v[1][PDB.chains.indexOf(c)]:null})).sort((x,y)=>(x.p||0)-(y.p||0));
+  return {others:op.map(o=>o.c+(o.p!=null?" "+money(o.p):"")),known:a.known}}
 function naToast(bc,name){const n=naInfo({bc});if(!n)return;toast(`⚠️ ${name} לא נמכר ב${short(CFG.shopAt)}`+(n.others.length?` – יש רק ב${n.others.join(" וב")}`:" – לא נמצא באף רשת במאגר"))}
 const qOf=x=>{const q=+x.qty;return isKg(x)?(q>0?q:1):Math.max(1,Math.round(q)||1)};
 const fq=n=>String(Math.round(n*100)/100);
@@ -999,7 +1001,7 @@ function onBarcode(code){
     const nx=naInfo({bc:p.bc}),msg=(was?`➕ ${p.name} × ${qOf(LIST.find(x=>!x.done&&x.bc===p.bc)||{})}`:`✅ נוסף: ${p.name}`)+(nx?` · ⚠️ לא נמכר ב${short(CFG.shopAt)}`:"");toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
   const d=pdbGet(code);
   if(d){const ex=LIST.find(x=>!x.done&&x.bc===code),was=!!ex;if(ex)bumpQty(ex,1);else LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,5),name:d.name,bc:code,price:d.min?d.min.p:0,done:false});putList();
-    const nx=naInfo({bc:code});if(nx&&!was){naToast(code,d.name);const st=$("#scanSt");if(st)st.textContent="⚠️ "+d.name+" לא נמכר ב"+short(CFG.shopAt);return true}
+    const nx=naInfo({bc:code});if(nx){naToast(code,d.name);const st=$("#scanSt");if(st)st.textContent="⚠️ "+d.name+" – לא נמכר ב"+short(CFG.shopAt)+(nx.others.length?" · יש ב"+nx.others.join(", "):"");return true}
     const msg=was?`➕ ${d.name} × ${qOf(ex)}`:`✅ נוסף: ${d.name}${d.min?` · הכי זול: ${money(d.min.p)} ב${d.min.chain.split(" –")[0]}`:""}`;toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
   stopLive();askName(code);return false;
 }
@@ -1347,7 +1349,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-201234";
+const APP_VER="20261216-202707";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
