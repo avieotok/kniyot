@@ -104,6 +104,11 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 }
 .sbtn{flex:none;width:48px;height:46px;margin-top:4px;border:0;border-radius:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff;font-size:20px;cursor:pointer}
 #liActs .btn{flex:1 1 100%}
+#fab{position:fixed;z-index:18;width:68px;height:68px;border-radius:50%;border:3px solid #fff;background:linear-gradient(135deg,#3a86ff,#8338ec);color:#fff;font-size:28px;line-height:1;
+  box-shadow:0 8px 24px rgba(58,134,255,.45);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font-family:inherit;
+  left:16px;bottom:calc(100px + env(safe-area-inset-bottom))}
+#fab small{font-size:11px;font-weight:700;margin-top:2px}
+#fab.drag{transform:scale(1.12);cursor:grabbing;box-shadow:0 14px 34px rgba(58,134,255,.6)}
 #printArea{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font-size:15pt;padding:10mm}
  #printArea h1{font-size:22pt;margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;margin-top:10px}
@@ -322,6 +327,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   </section>
 </div>
 
+<button id="fab" type="button" aria-label="סריקת ברקוד">📷<small>סרוק</small></button>
 <div class="modal hide" id="modal"><div class="box" id="modalBox"></div></div>
 
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').querySelector('thead tr');c.dataset.l=h&&h.cells[i]?h.cells[i].textContent:''}}).observe(document,{childList:true,subtree:true})</script>
@@ -1102,6 +1108,28 @@ $("#uScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);if
   else{$("#uProd").value=f?f.name:code;toast(f?"עוד לא קנית את "+f.name:"🤔 המוצר "+code+" לא נמצא")}}));
 $("#fScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);$("#fText").value=f&&f.mine?f.bc:code;renderReport();if(f)toast("🔎 "+f.name)}));
 
+/* ---------- כפתור סריקה צף שאפשר להזיז ---------- */
+{
+  const fab=$("#fab"),POSK=KEY+"_fab";let drag=null,moved=false;
+  const place=(x,y)=>{const w=fab.offsetWidth,h=fab.offsetHeight,W=innerWidth,H=innerHeight;x=Math.max(6,Math.min(W-w-6,x));y=Math.max(6,Math.min(H-h-6,y));
+    fab.style.left=x+"px";fab.style.top=y+"px";fab.style.bottom="auto";return {x,y}};
+  try{const p=JSON.parse(localStorage.getItem(POSK));if(p)requestAnimationFrame(()=>place(p.x*innerWidth,p.y*innerHeight))}catch(e){}
+  fab.addEventListener("pointerdown",e=>{const r=fab.getBoundingClientRect();drag={dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY};moved=false;try{fab.setPointerCapture(e.pointerId)}catch(_){}});
+  fab.addEventListener("pointermove",e=>{if(!drag)return;if(!moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8)return;moved=true;fab.classList.add("drag");place(e.clientX-drag.dx,e.clientY-drag.dy)});
+  const end=()=>{if(!drag)return;drag=null;fab.classList.remove("drag");if(moved){const r=fab.getBoundingClientRect();try{localStorage.setItem(POSK,JSON.stringify({x:r.left/innerWidth,y:r.top/innerHeight}))}catch(_){}}};
+  fab.addEventListener("pointerup",end);fab.addEventListener("pointercancel",end);
+  addEventListener("resize",()=>{if(fab.style.top){const r=fab.getBoundingClientRect();place(r.left,r.top)}});
+  fab.addEventListener("click",e=>{if(moved){moved=false;e.preventDefault();return}
+    const tab=($(".tabs button.on")||{}).dataset?.tab||"list";
+    if(tab==="list")return $("#scanBc").click();
+    if(tab==="products")return $("#pScan").click();
+    if(tab==="usage")return $("#uScan").click();
+    if(tab==="report")return $("#fScan").click();
+    if(tab==="scan"){let tr=$$("#newLines tbody tr").find(r=>!r.querySelector(".iBc").value);if(!tr){addLine();tr=$$("#newLines tbody tr").pop()}tr.scrollIntoView({block:"center"});return tr.querySelector(".iScan").click()}
+    $('[data-tab="products"]').click();$("#pScan").click();
+  });
+}
+
 /* ---------- הגדרות ---------- */
 function keyState(){const k=getKey();$("#keyState").textContent=k?"✅ יש מפתח שמור ("+k.slice(0,10)+"…)":"אין מפתח שמור"}
 $("#keySave").addEventListener("click",()=>{const v=$("#apiKey").value.trim();if(!/^sk-ant-/.test(v))return toast("המפתח צריך להתחיל ב־sk-ant-");try{localStorage.setItem(KEYK,v)}catch(e){return toast("⚠️ לא הצלחתי לשמור")}$("#apiKey").value="";keyState();toast("✅ המפתח נשמר");$("#scanMsg").textContent=""});
@@ -1180,7 +1208,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-180213";
+const APP_VER="20261216-181622";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
