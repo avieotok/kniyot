@@ -105,6 +105,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .sbtn{flex:none;width:48px;height:46px;margin-top:4px;border:0;border-radius:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff;font-size:20px;cursor:pointer}
 #liActs .btn{flex:1 1 100%}
 .acwrap{position:relative}
+.armed,.armed td{background:#e3edff!important}.armed{outline:3px solid #3a86ff;outline-offset:-3px;border-radius:10px}
+.ac div.on{background:#e3edff!important;outline:3px solid #3a86ff;outline-offset:-3px}
 .ac{position:absolute;inset-inline:0;top:100%;margin-top:4px;background:var(--card);border:2px solid var(--blue);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:min(52vh,420px);overflow:auto;z-index:40;font-weight:400;color:var(--ink);text-align:start}
 .ac div{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
 .ac div:hover,.ac div.on{background:var(--soft)}.ac .n{flex:1}.ac small{display:block;color:var(--muted);font-size:12px}.ac b{white-space:nowrap;font-size:14px}
@@ -966,6 +968,19 @@ $("#liWa").addEventListener("click",()=>{const L=LIST.filter(x=>!x.done);if(!L.l
   openModal(`<h2 style="margin-top:0">💬 שליחת הרשימה</h2><textarea rows="8" readonly id="waTxt"></textarea><div class="row" style="margin-top:10px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t)}">💬 פתח בווטסאפ</a><button class="btn" id="waCopy">📋 העתק</button><button class="btn gray" data-close>סגור</button></div>`);
   $("#waTxt").value=t;$("#waCopy").onclick=()=>navigator.clipboard.writeText(t).then(()=>toast("✅ הועתק"),()=>toast("סמן והעתק"))});
 
+/* ---------- נגיעה ראשונה מסמנת, נגיעה שנייה בוחרת ---------- */
+let ARMED=null,ARMT=0,hintN=0;
+function tapHint(){if(hintN<3){hintN++;toast("👆 נגיעה נוספת על אותו מוצר – לבחירה")}}
+const OPENERS="tr[data-bc],.li[data-bc],.bar[data-bc],[data-info],[data-pbc],[data-sug]";
+document.addEventListener("click",e=>{
+  const el=e.target.closest(OPENERS);
+  if(!el){if(ARMED&&!e.target.closest(".modal")){ARMED.classList.remove("armed");ARMED=null}return}
+  if(el.closest(".modal"))return;
+  if(ARMED===el&&Date.now()-ARMT<6000){el.classList.remove("armed");ARMED=null;return}
+  e.stopPropagation();e.preventDefault();
+  if(ARMED)ARMED.classList.remove("armed");ARMED=el;ARMT=Date.now();el.classList.add("armed");tapHint();
+},true);
+
 /* ---------- השלמה אוטומטית ממאגר המוצרים ---------- */
 let AC_IDX=null,AC_KEY="";
 const norm=t=>String(t||"").toLowerCase().replace(/[״"׳'`.,\-()]/g," ").replace(/\s+/g," ").trim();
@@ -987,12 +1002,13 @@ function attachAC(inp,onPick,opts={}){
   const draw=()=>{const q=inp.value;if(norm(q).length<(opts.min||2)){close();return}
     items=acSearch(q);if(!items.length){close();return}
     if(!box){box=document.createElement("div");box.className="ac";host.appendChild(box);
-      box.addEventListener("pointerdown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(+d.dataset.i)}})}
+      box.addEventListener("click",e=>{const d=e.target.closest("[data-i]");if(!d)return;const i=+d.dataset.i;
+        if(sel===i){pick(i);return}sel=i;box.querySelectorAll("[data-i]").forEach(x=>x.classList.toggle("on",+x.dataset.i===i));tapHint()})}
     let lastMine=null;box.innerHTML=items.map((x,i)=>{let hd="";if(x.mine!==lastMine){hd=`<div class="hd">${x.mine?"⭐ קניתי בעבר":"🏪 מהמאגר של הרשתות"}</div>`;lastMine=x.mine}
       return hd+`<div data-i="${i}" class="${i===sel?"on":""}"><span class="n">${hl(x.name,q)}<small>${esc(x.bc)}${x.cat?" · "+esc(x.cat):""}</small></span><b>${x.price?money(x.price)+(x.kg?"<small>לק״ג</small>":""):""}</b></div>`}).join("")};
   inp.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(draw,90)});
   inp.addEventListener("focus",()=>{if(norm(inp.value).length>=(opts.min||2))draw()});
-  inp.addEventListener("blur",()=>setTimeout(close,150));
+  document.addEventListener("click",e=>{if(box&&!host.contains(e.target))close()},true);
   inp.addEventListener("keydown",e=>{if(!box)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=Math.max(0,Math.min(items.length-1,sel+(e.key==="ArrowDown"?1:-1)));draw()}
     else if(e.key==="Enter"&&sel>=0){e.preventDefault();e.stopImmediatePropagation();pick(sel)}else if(e.key==="Escape")close()},true);
 }
