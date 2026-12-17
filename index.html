@@ -155,6 +155,8 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 .qty b{min-width:22px;text-align:center;font-size:16px}
 .withscan{display:flex;gap:6px;align-items:center}.withscan input{flex:1}
 .brbox{background:var(--soft);border-radius:16px;padding:12px;margin-top:12px}
+.brx{float:left;border:0;background:var(--card);color:var(--muted);border-radius:10px;padding:4px 10px;min-height:32px;font:700 13px inherit;font-family:inherit;cursor:pointer;margin-inline-start:8px}
+.brshow{margin-top:10px;border:2px dashed var(--line);background:transparent;color:var(--blue);border-radius:12px;padding:6px 12px;min-height:38px;font:700 14px inherit;font-family:inherit;cursor:pointer}
 .br{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.br:last-of-type{border-bottom:0}
 .br .nm{flex:1 1 150px}.br small{display:block;color:var(--muted);font-size:14px}.br .nv{display:flex;gap:6px}.br .nv .btn,.brbox .row .btn{flex:none}
 .pimg{text-align:center;margin:10px 0}.pimg img{max-width:100%;max-height:190px;object-fit:contain;border-radius:16px;background:#fff;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
@@ -1174,15 +1176,19 @@ const cityN=t=>String(t||"").replace(/[\s\-–"'״׳().,]/g,"");
 function navBtns(q){const e=encodeURIComponent(q);return `<a class="btn small" style="background:#33ccff;color:#06283d" href="https://waze.com/ul?q=${e}&navigate=yes" target="_blank" rel="noopener">🚗 Waze</a><a class="btn small" style="background:#fff;color:#1a73e8;border:2px solid #1a73e8" href="https://www.google.com/maps/dir/?api=1&destination=${e}" target="_blank" rel="noopener">🗺️ גוגל</a>`}
 function renderBranches(){const box=$("#branchBox");if(!box)return;const city=(CFG.shopCity||"").trim();if(!city){box.innerHTML="";return}
   const cn=cityN(city),chain=CFG.shopAt?short(CFG.shopAt):"",all=STORES?STORES.chains:{};
+  const hk=city+"|"+chain;let hid="";try{hid=localStorage.getItem(KEY+"_brhide")||""}catch(e){}
+  if(hid===hk){box.innerHTML=`<button class="brshow" id="brShow" type="button">📍 הצג סניפים</button>`;$("#brShow").onclick=()=>{try{localStorage.removeItem(KEY+"_brhide")}catch(e){}renderBranches()};return}
+  const xb=`<button class="brx" id="brX" type="button" aria-label="נקה את הסניפים מהתצוגה">✖ נקה</button>`;
   const names=chain?[chain]:Object.keys(all),hits=[];
   names.forEach(ch=>(all[ch]||[]).forEach(([nm,ad,ct])=>{const c=cityN(ct);
     if(c?(c===cn||(cn.length>2&&(c.startsWith(cn)||cn.startsWith(c)))):(cityN(nm).includes(cn)||cityN(String(ad).split(",").slice(1).join("")).includes(cn)))hits.push({ch,nm,ad,ct:ct||city})}));
   const title=`📍 ${chain?"סניפי "+esc(chain):"סניפים"} ב${esc(city)}`;
-  if(!hits.length){box.innerHTML=`<div class="brbox"><b>${title}</b><div style="font-size:14px;color:var(--muted);margin:4px 0 8px">${STORES?"לא מצאתי במאגר סניף כאן – אפשר לחפש בניווט:":"טוען כתובות…"}</div><div class="row" style="gap:8px">${navBtns((chain||"סופרמרקט")+" "+city)}</div></div>`;return}
+  if(!hits.length){box.innerHTML=`<div class="brbox">${xb}<b>${title}</b><div style="font-size:14px;color:var(--muted);margin:4px 0 8px">${STORES?"לא מצאתי במאגר סניף כאן – אפשר לחפש בניווט:":"טוען כתובות…"}</div><div class="row" style="gap:8px">${navBtns((chain||"סופרמרקט")+" "+city)}</div></div>`;brXbind(hk);return}
   const show=brOpen?hits:hits.slice(0,2);
-  box.innerHTML=`<div class="brbox"><b>${title} (${hits.length})</b>`+show.map(h=>`<div class="br"><div class="nm"><b>${chain?"":esc(h.ch)+" · "}${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}</div></div>`).join("")
+  box.innerHTML=`<div class="brbox">${xb}<b>${title} (${hits.length})</b>`+show.map(h=>`<div class="br"><div class="nm"><b>${chain?"":esc(h.ch)+" · "}${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}</div></div>`).join("")
     +(hits.length>2?`<button class="btn gray small" id="brMore" style="width:100%;margin-top:6px">${brOpen?"▲ פחות":"▼ עוד "+(hits.length-2)+" סניפים"}</button>`:"")+`</div>`;
-  const m=$("#brMore");if(m)m.onclick=()=>{brOpen=!brOpen;renderBranches()}}
+  const m=$("#brMore");if(m)m.onclick=()=>{brOpen=!brOpen;renderBranches()};brXbind(hk)}
+function brXbind(hk){const x=$("#brX");if(x)x.onclick=()=>{try{localStorage.setItem(KEY+"_brhide",hk)}catch(e){}brOpen=false;renderBranches()}}
 function renderPdbInfo(){const el=$("#pdbInfo");if(!el)return;
   el.innerHTML=PDB?`המחירים מתאריך <b>${esc(pdbLabel(PDB))}</b> · ${Object.keys(PDB.items).length.toLocaleString("he-IL")} מוצרים<br><span style="font-size:14px;color:var(--muted)">${PDB.chains.map(esc).join(" · ")}</span>${inClaude?"":'<br><span style="font-size:14px;color:var(--muted)">לפני קניות – לחץ על הכפתור כדי לקבל מחירים של היום.</span>'}`:"טוען את מאגר המחירים…"}
 async function refreshPrices(btn){
@@ -1607,7 +1613,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261217-223916";
+const APP_VER="20261217-224618";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
