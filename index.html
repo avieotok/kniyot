@@ -1037,13 +1037,34 @@ function onBarcode(code){
     const msg=was?`➕ ${d.name} × ${qOf(ex)}`:`✅ נוסף: ${d.name}${d.min?` · הכי זול: ${money(d.min.p)} ב${d.min.chain.split(" –")[0]}`:""}`;toast(msg);const st=$("#scanSt");if(st)st.textContent=msg;return true}
   stopLive();askName(code);return false;
 }
-async function askName(code){
-  const guess=await offLookup(code);
-  openModal(`<h2 style="margin-top:0">🤔 מוצר שעוד לא קנית</h2><p>הברקוד <b class="bc" style="font-size:15px">${esc(code)}</b> לא מופיע בקבלות שלך. איך לקרוא לו ברשימה?</p>
+/* חיפוש ברקוד באינטרנט: Claude עם חיפוש רשת, Open Food Facts, וקישור לגוגל */
+async function webLookup(code){
+  const q=`Find the grocery product with barcode (EAN/GTIN) ${code}. It is probably sold in Israel. Search the web (Israeli supermarket sites, Google results, product databases).
+Return ONLY JSON: {"found":true|false,"name":"the product name in Hebrew as sold in Israel, with brand and package size","brand":"","category":"","sources":["https://..."]}`;
+  try{
+    if(sample){let ws=false;try{ws=!!(await sample.limits()).webSearch}catch(e){}
+      if(ws){const r=await sample(q,{webSearch:true,modelTier:"quick",cache:false});const m=r.text.match(/\{[\s\S]*\}/);if(m){const j=JSON.parse(m[0]);j.sources=(r.sources||[]).map(x=>x.url).concat(j.sources||[]);return j}}}
+    const key=getKey();
+    if(key&&!inClaude){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1500,tools:[{type:"web_search_20250305",name:"web_search",max_uses:3}],messages:[{role:"user",content:q}]})});
+      if(r.ok){const j=await r.json();const t=(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");const m=t.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0])}}
+  }catch(e){}
+  const off=await offLookup(code);return off?{found:true,name:off,sources:["https://world.openfoodfacts.org/product/"+code]}:{found:false};
+}
+const googleLink=code=>`<a class="btn small" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(code)}" style="background:#fff;color:#1a73e8;border:2px solid #1a73e8">🌐 חפש בגוגל</a>`;
+async function askName(code,opts={}){
+  openModal(`<h2 style="margin-top:0">🔎 מוצר לא מוכר</h2><p>הברקוד <b class="bc" style="font-size:15px">${esc(code)}</b> לא נמצא בקבלות שלך ולא במאגר הרשתות.</p>
+    <div id="wlBox" class="empty" style="padding:14px"><span class="spin" style="border-color:#8338ec;border-top-color:transparent"></span><br><br>מחפש את הברקוד באינטרנט…</div>
     <label>שם המוצר<input id="newBcName" placeholder="למשל: שמן זית"></label>
-    <div class="row" style="margin-top:12px"><button class="btn green" id="newBcAdd">➕ הוסף לרשימה</button><button class="btn gray" data-close>ביטול</button></div>`);
-  if(guess)$("#newBcName").value=guess;setTimeout(()=>$("#newBcName").focus(),50);
-  $("#newBcAdd").onclick=()=>{const n=$("#newBcName").value.trim();if(!n)return toast("כתוב שם");LIST.push({id:"i"+Date.now(),name:n,bc:code,price:0,done:false});putList();closeModal();toast("✅ נוסף: "+n)};
+    <div class="row" style="margin-top:12px;gap:8px">${opts.info?"":'<button class="btn green" id="newBcAdd">➕ הוסף לרשימה</button>'}${googleLink(code)}<button class="btn gray" data-close>${opts.info?"סגור":"ביטול"}</button></div>`);
+  const add=$("#newBcAdd");if(add)add.onclick=()=>{const n=$("#newBcName").value.trim();if(!n)return toast("כתוב שם");LIST.push({id:"i"+Date.now(),name:n,bc:code,price:0,qty:1,done:false});putList();closeModal();toast("✅ נוסף: "+n)};
+  const r=await webLookup(code);const box=$("#wlBox");if(!box)return;
+  if(r&&r.found&&r.name){const inp=$("#newBcName");if(inp&&!inp.value)inp.value=r.name;
+    const src=[...new Set((r.sources||[]).filter(u=>/^https:\/\//.test(u)))].slice(0,3);
+    box.className="";box.style.cssText="background:var(--soft);border-radius:14px;padding:12px;margin:6px 0 10px";
+    box.innerHTML=`<div style="font-size:12px;color:var(--muted);font-weight:700">✅ נמצא באינטרנט</div><div style="font-size:18px;font-weight:800;margin:4px 0" id="wlName"></div>${r.brand?`<div style="font-size:13px" id="wlBrand"></div>`:""}${src.length?`<div style="font-size:12px;margin-top:6px">מקורות: ${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace(/^www\./,""))}</a>`).join(" · ")}</div>`:""}`;
+    $("#wlName").textContent=r.name;const wb=$("#wlBrand");if(wb)wb.textContent="מותג: "+r.brand;
+  }else{box.innerHTML="😕 לא מצאתי את הברקוד באינטרנט. אפשר לחפש בגוגל או להקליד שם.";setTimeout(()=>{const i=$("#newBcName");if(i)i.focus()},50)}
 }
 function stopLive(){if(LIVE){const l=LIVE;LIVE=null;try{l.stream.getTracks().forEach(t=>t.stop())}catch(e){}}}
 let zxLib=null;
@@ -1268,9 +1289,9 @@ const IL_CITIES=["ירושלים", "תל אביב-יפו", "חיפה", "ראשו
 /* ---------- סריקה בשדות החיפוש ---------- */
 const bcName=code=>{const K=knownProducts(),p=K[code]||Object.values(K).find(x=>x.bc.replace(/^0+/,"")===String(code).replace(/^0+/,""));if(p)return {bc:p.bc,name:p.name,mine:true};const d=pdbGet(code);return d?{bc:code,name:d.name,mine:false}:null};
 $("#pScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);$("#pText").value=f&&f.mine?f.bc:code;renderProducts();
-  if(f&&f.mine)showProduct(f.bc);else if(f){const d=pdbGet(code);openModal(`<h2 style="margin-top:0">🔎 ${esc(f.name)}</h2><p>עוד לא קנית את המוצר הזה, אז אין לו היסטוריה אצלך.</p>${chainPricesHtml(code,0)}<button class="btn" data-close style="width:100%;margin-top:12px">סגור</button>`)}else toast("🤔 המוצר "+code+" לא נמצא")}));
+  if(f&&f.mine)showProduct(f.bc);else if(f){const d=pdbGet(code);openModal(`<h2 style="margin-top:0">🔎 ${esc(f.name)}</h2><p>עוד לא קנית את המוצר הזה, אז אין לו היסטוריה אצלך.</p>${chainPricesHtml(code,0)}<button class="btn" data-close style="width:100%;margin-top:12px">סגור</button>`)}else askName(code)}));
 $("#uScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);if(f&&f.mine){uSel=f.bc;$("#uProd").value=f.name;$("#uPick").innerHTML="";renderUsage()}
-  else{$("#uProd").value=f?f.name:code;toast(f?"עוד לא קנית את "+f.name:"🤔 המוצר "+code+" לא נמצא")}}));
+  else if(f){$("#uProd").value=f.name;toast("עוד לא קנית את "+f.name)}else askName(code,{info:true})}));
 $("#fScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);$("#fText").value=f&&f.mine?f.bc:code;renderReport();if(f)toast("🔎 "+f.name)}));
 
 /* ---------- כפתור סריקה צף שאפשר להזיז ---------- */
@@ -1399,7 +1420,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261216-204343";
+const APP_VER="20261217-103602";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
