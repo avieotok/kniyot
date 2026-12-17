@@ -1040,13 +1040,14 @@ function onBarcode(code){
 /* חיפוש ברקוד באינטרנט: Claude עם חיפוש רשת, Open Food Facts, וקישור לגוגל */
 async function webLookup(code){
   const q=`Find the grocery product with barcode (EAN/GTIN) ${code}. It is probably sold in Israel. Search the web (Israeli supermarket sites, Google results, product databases).
-Return ONLY JSON: {"found":true|false,"name":"the product name in Hebrew as sold in Israel, with brand and package size","brand":"","category":"","sources":["https://..."]}`;
+Also find WHERE it can be bought in Israel: which supermarket chains / online stores sell it (e.g. Shufersal, Rami Levy, Yohananof, Victory, Carrefour, Osher Ad, Hatzi Hinam, Super-Pharm, Be, Good Pharm, online shops) and the price shown there, if any.
+Return ONLY JSON: {"found":true|false,"name":"the product name in Hebrew as sold in Israel, with brand and package size","brand":"","category":"","stores":[{"name":"chain name in Hebrew","price":0,"url":"https://..."}],"sources":["https://..."]}`;
   try{
     if(sample){let ws=false;try{ws=!!(await sample.limits()).webSearch}catch(e){}
       if(ws){const r=await sample(q,{webSearch:true,modelTier:"quick",cache:false});const m=r.text.match(/\{[\s\S]*\}/);if(m){const j=JSON.parse(m[0]);j.sources=(r.sources||[]).map(x=>x.url).concat(j.sources||[]);return j}}}
     const key=getKey();
     if(key&&!inClaude){const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1500,tools:[{type:"web_search_20250305",name:"web_search",max_uses:3}],messages:[{role:"user",content:q}]})});
+      body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:2000,tools:[{type:"web_search_20250305",name:"web_search",max_uses:5}],messages:[{role:"user",content:q}]})});
       if(r.ok){const j=await r.json();const t=(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");const m=t.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0])}}
   }catch(e){}
   const off=await offLookup(code);return off?{found:true,name:off,sources:["https://world.openfoodfacts.org/product/"+code]}:{found:false};
@@ -1064,6 +1065,8 @@ async function askName(code,opts={}){
     box.className="";box.style.cssText="background:var(--soft);border-radius:14px;padding:12px;margin:6px 0 10px";
     box.innerHTML=`<div style="font-size:12px;color:var(--muted);font-weight:700">✅ נמצא באינטרנט</div><div style="font-size:18px;font-weight:800;margin:4px 0" id="wlName"></div>${r.brand?`<div style="font-size:13px" id="wlBrand"></div>`:""}${src.length?`<div style="font-size:12px;margin-top:6px">מקורות: ${src.map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace(/^www\./,""))}</a>`).join(" · ")}</div>`:""}`;
     $("#wlName").textContent=r.name;const wb=$("#wlBrand");if(wb)wb.textContent="מותג: "+r.brand;
+    const st=(r.stores||[]).filter(x=>x&&x.name).sort((a,b)=>(+a.price||1e9)-(+b.price||1e9));
+    box.insertAdjacentHTML("beforeend",`<div style="margin-top:10px;font-weight:800">🏪 איפה אפשר להשיג</div>`+(st.length?st.map((x,i)=>`<div class="li" style="padding:6px 0"><span class="nm">${i===0&&+x.price?"🏆 ":""}${esc(x.name)}</span><b>${+x.price?money(+x.price):""}</b>${/^https:\/\//.test(x.url||"")?`<a href="${esc(x.url)}" target="_blank" rel="noopener" style="font-size:13px">לאתר</a>`:""}</div>`).join(""):'<div style="font-size:14px;color:var(--muted)">לא מצאתי רשת שמוכרת אותו – נסה לחפש בגוגל</div>'));
   }else{box.innerHTML="😕 לא מצאתי את הברקוד באינטרנט. אפשר לחפש בגוגל או להקליד שם.";setTimeout(()=>{const i=$("#newBcName");if(i)i.focus()},50)}
 }
 function stopLive(){if(LIVE){const l=LIVE;LIVE=null;try{l.stream.getTracks().forEach(t=>t.stop())}catch(e){}}}
@@ -1420,7 +1423,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261217-103602";
+const APP_VER="20261217-103652";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
