@@ -157,6 +157,8 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 .brbox{background:var(--soft);border-radius:16px;padding:12px;margin-top:12px}
 .br{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.br:last-of-type{border-bottom:0}
 .br .nm{flex:1 1 150px}.br small{display:block;color:var(--muted);font-size:14px}.br .nv{display:flex;gap:6px}.br .nv .btn,.brbox .row .btn{flex:none}
+.pimg{text-align:center;margin:10px 0}.pimg img{max-width:100%;max-height:190px;object-fit:contain;border-radius:16px;background:#fff;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.pimg .noimg{display:none;font-size:14px}.pimg.fail .noimg{display:inline-block}.pimg.th{margin:0;flex:none}.pimg.th img{width:60px;height:60px;padding:2px;border-radius:10px}.pimg.th.fail{display:none}
 .status{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
 @media(max-width:600px){.tbl{font-size:14px}.bar .n{width:84px;font-size:13px}.bar .v{width:78px;font-size:13px}header.top h1{font-size:20px}}
 @media(max-height:700px) and (max-width:600px){.tile{min-height:122px;padding:12px 8px}.tile i{font-size:42px}.hello{margin-bottom:6px}.sumbar{padding:10px 14px}}
@@ -403,7 +405,15 @@ const qtyTxt=l=>l.unit==="ק״ג"?(+l.qty).toFixed(3)+" ק״ג":l.qty+" יח׳";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const chip=c=>`<span class="chip" style="background:${CATS[c]||"#999"}22;color:${CATS[c]||"#888"}">${esc(c)}</span>`;
 const toast=t=>{try{if(LIVE&&$("#lastScan"))return}catch(e){}document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
-const openModal=h=>{$("#modalBox").innerHTML=h;$("#modal").classList.remove("hide")};
+let IMG_NEXT=null;
+const imgOk=bc=>/^\d{8,14}$/.test(String(bc||""));
+const imgHtml=(bc,thumb)=>imgOk(bc)?`<div class="pimg${thumb?" th":""}"><img alt="תמונת המוצר" data-bc="${esc(bc)}" data-s="0" src="https://img.rami-levy.co.il/product/${esc(bc)}/${thumb?"small":"large"}.jpg" onerror="imgNext(this)" onload="this.parentElement.classList.add('ok')">${thumb?"":`<a class="noimg" href="https://www.google.com/search?tbm=isch&q=${esc(bc)}" target="_blank" rel="noopener">🖼️ אין תמונה – חפש בגוגל</a>`}</div>`:"";
+window.imgNext=async function(im){const bc=im.dataset.bc,s=+im.dataset.s;im.dataset.s=s+1;
+  if(s===0){try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(bc)}.json?fields=image_front_url,image_url`);const j=r.ok?await r.json():null;
+    const u=j&&j.product&&(j.product.image_front_url||j.product.image_url);if(u){im.src=u;return}}catch(e){}}
+  im.parentElement.classList.add("fail");im.remove()};
+const openModal=h=>{$("#modalBox").innerHTML=h;$("#modal").classList.remove("hide");
+  if(IMG_NEXT){const b=IMG_NEXT;IMG_NEXT=null;const f=$("#modalBox").firstElementChild;if(f)f.insertAdjacentHTML("afterend",imgHtml(b))}};
 const closeModal=()=>$("#modal").classList.add("hide");
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal"||e.target.closest("[data-close]"))closeModal()});
 const ask=(q,yes="כן")=>new Promise(res=>{openModal(`<h2>${esc(q)}</h2><div class="row"><button class="btn pink" id="askY">${yes}</button><button class="btn gray" data-close>ביטול</button></div>`);
@@ -620,7 +630,7 @@ function renderProducts(){
 $("#pText").addEventListener("input",renderProducts);$("#pSort").addEventListener("change",renderProducts);
 $("#prodTbl").addEventListener("click",e=>{const tr=e.target.closest("tr[data-bc]");if(tr)showProduct(tr.dataset.bc)});
 function showProduct(bc){
-  const L=allLines().filter(l=>l.bc===bc);if(!L.length)return;
+  const L=allLines().filter(l=>l.bc===bc);if(!L.length)return;IMG_NEXT=bc;
   const pts=L.map(l=>({d:l.date,p:+l.price})),W=560,H=170,P=36,ps=pts.map(x=>x.p),mn=Math.min(...ps),rg=(Math.max(...ps)-mn)||1;
   const X=i=>pts.length===1?W/2:P+i*(W-2*P)/(pts.length-1),Y=p=>H-P-(p-mn)/rg*(H-2*P);
   const svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:var(--soft);border-radius:14px"><path d="${pts.map((x,i)=>(i?"L":"M")+X(i)+","+Y(x.p)).join(" ")}" fill="none" stroke="#8338ec" stroke-width="3"/>
@@ -1119,7 +1129,7 @@ function lastScan(code){const box=$("#lastScan");if(!box)return;
   const p=listPriceAt(x),na=naInfo(x),q=qOf(x);
   box.innerHTML=`<div style="background:var(--soft);border:3px solid ${na?"#e63946":"#14c48a"};border-radius:16px;padding:10px 14px;margin-top:10px">
     <div style="font-size:12px;color:var(--muted);font-weight:700">${na?"⚠️ נסרק – אבל לא נמכר ב"+esc(short(CFG.shopAt)):"✅ נסרק ונוסף לרשימה"}</div>
-    <div style="font-size:20px;font-weight:800;margin:4px 0 2px">${esc(x.name)}</div>
+    <div style="display:flex;gap:10px;align-items:center">${imgHtml(x.bc,1)}<div style="flex:1;font-size:20px;font-weight:800;margin:4px 0 2px">${esc(x.name)}</div></div>
     <div class="bc">${esc(x.bc)}${na&&na.others.length?" · יש רק ב"+na.others.map(esc).join(", "):""}</div>
     <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px">
       <span class="qty"><button data-lsd aria-label="פחות">−</button><b style="min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-lsu aria-label="עוד">+</button></span>
@@ -1315,7 +1325,7 @@ async function startScan(){
 $("#modal").addEventListener("click",e=>{if(LIVE&&e.target.id==="modal")stopLive()});
 $("#liNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#liAdd").click()}});
 $("#liItems").addEventListener("change",e=>{const c=e.target.closest("[data-chk]");if(c){const x=LIST.find(i=>i.id===c.dataset.chk);if(x){x.done=c.checked;putList()}}});
-function itemPrices(x){
+function itemPrices(x){IMG_NEXT=x.bc;
   const g=pdbGet(x.bc),hist=x.bc?allLines().filter(l=>l.bc===x.bc):[],last=hist.length?hist[hist.length-1]:null;
   const rows=g&&g.prices.length?g.prices.map((p,i)=>`<div class="li"${p.chain===CFG.shopAt?' style="background:var(--soft);border-radius:10px;padding-inline:8px"':""}><span class="nm">${i?"":"🏆 "}${p.chain===CFG.shopAt?"⭐ ":""}${esc(p.chain)}</span><b class="${i?"":"down"}">${money(p.p)}</b></div>`).join("")
     :'<div class="empty" style="padding:14px">אין למוצר הזה מחירים במאגר הרשתות</div>';
@@ -1440,7 +1450,7 @@ function listAddItem(x){
 attachAC($("#liNew"),(x,inp)=>{inp.value="";listAddItem(x)},{chain:true});
 function updLiPh(){const i=$("#liNew");if(i)i.placeholder=shopCi()>=0?"חיפוש ב"+short(CFG.shopAt)+"…":"מה צריך לקנות?"}
 attachAC($("#uProd"),(x,inp)=>{inp.value=x.name;$("#uPick").innerHTML="";if(x.mine){uSel=x.bc;renderUsage()}else{uSel=null;renderUsage();toast("עוד לא קנית את "+x.name)}});
-attachAC($("#pText"),(x,inp)=>{inp.value=x.name;renderProducts();if(x.mine)showProduct(x.bc);else openModal(`<h2 style="margin-top:0">🔎 ${esc(x.name)}</h2><p>עוד לא קנית את המוצר הזה, אז אין לו היסטוריה אצלך.</p>${chainPricesHtml(x.bc,0)}<button class="btn" data-close style="width:100%;margin-top:12px">סגור</button>`)});
+attachAC($("#pText"),(x,inp)=>{inp.value=x.name;renderProducts();if(x.mine)showProduct(x.bc);else{IMG_NEXT=x.bc;openModal(`<h2 style="margin-top:0">🔎 ${esc(x.name)}</h2><p>עוד לא קנית את המוצר הזה, אז אין לו היסטוריה אצלך.</p>${chainPricesHtml(x.bc,0)}<button class="btn" data-close style="width:100%;margin-top:12px">סגור</button>`)}});
 attachAC($("#fText"),(x,inp)=>{inp.value=x.mine?x.bc:x.name;renderReport()});
 function acRow(tr){const fill=x=>{tr.querySelector(".iBc").value=x.bc;tr.querySelector(".iName").value=x.name;if(x.price)tr.querySelector(".iPrice").value=x.price;tr.dataset.unit=x.kg?"ק״ג":"יח׳";if(x.cat)tr.dataset.cat=x.cat;calcNew()};
   attachAC(tr.querySelector(".iName"),fill);attachAC(tr.querySelector(".iBc"),fill,{min:3})}
@@ -1597,7 +1607,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261217-223706";
+const APP_VER="20261217-223916";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
