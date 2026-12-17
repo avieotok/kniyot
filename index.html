@@ -156,6 +156,8 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 .withscan{display:flex;gap:6px;align-items:center}.withscan input{flex:1}
 .brbox{background:var(--soft);border-radius:16px;padding:12px;margin-top:12px}
 .brx{float:left;border:0;background:var(--card);color:var(--muted);border-radius:10px;padding:4px 10px;min-height:32px;font:700 13px inherit;font-family:inherit;cursor:pointer;margin-inline-start:8px}
+.brch{background:var(--card);border-radius:12px;margin-top:8px;padding:0 10px}.brch>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:50px;font-size:17px}
+.brch>summary::-webkit-details-marker{display:none}.brch .cnt{font-size:14px;color:var(--purple);font-weight:700}.brch .cnt::after{content:" ▼"}.brch[open] .cnt::after{content:" ▲"}.brch[open]{padding-bottom:8px}
 .brshow{margin-top:10px;border:2px dashed var(--line);background:transparent;color:var(--blue);border-radius:12px;padding:6px 12px;min-height:38px;font:700 14px inherit;font-family:inherit;cursor:pointer}
 .br{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.br:last-of-type{border-bottom:0}
 .br .nm{flex:1 1 150px}.br small{display:block;color:var(--muted);font-size:14px}.br .nv{display:flex;gap:6px}.br .nv .btn,.brbox .row .btn{flex:none}
@@ -1184,6 +1186,14 @@ function renderBranches(){const box=$("#branchBox");if(!box)return;const city=(C
     if(c?(c===cn||(cn.length>2&&(c.startsWith(cn)||cn.startsWith(c)))):(cityN(nm).includes(cn)||cityN(String(ad).split(",").slice(1).join("")).includes(cn)))hits.push({ch,nm,ad,ct:ct||city})}));
   const title=`📍 ${chain?"סניפי "+esc(chain):"סניפים"} ב${esc(city)}`;
   if(!hits.length){box.innerHTML=`<div class="brbox">${xb}<b>${title}</b><div style="font-size:14px;color:var(--muted);margin:4px 0 8px">${STORES?"לא מצאתי במאגר סניף כאן – אפשר לחפש בניווט:":"טוען כתובות…"}</div><div class="row" style="gap:8px">${navBtns((chain||"סופרמרקט")+" "+city)}</div></div>`;brXbind(hk);return}
+  if(!chain){const G={};hits.forEach(h=>(G[h.ch]=G[h.ch]||[]).push(h));const ks=Object.keys(G).sort((a,b)=>G[b].length-G[a].length);
+    const lbl=c=>PDB?PDB.chains.find(x=>short(x)===c):null;
+    box.innerHTML=`<div class="brbox">${xb}<b>📍 איפה אפשר לקנות ב${esc(city)}</b><div style="font-size:14px;color:var(--muted);margin:2px 0 6px">${ks.length} רשתות · ${hits.length} סניפים – לחץ על רשת לראות סניפים</div>`+
+      ks.map(c=>`<details class="brch"><summary><span>🏪 <b>${esc(c)}</b></span><span class="cnt">${G[c].length} ${G[c].length===1?"סניף":"סניפים"}</span></summary>`+
+        (lbl(c)?`<button class="btn green small" data-shopat="${esc(lbl(c))}" style="width:100%;margin:6px 0">🛒 אני קונה ב${esc(c)}</button>`:"")+
+        G[c].map(h=>`<div class="br"><div class="nm"><b>${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}</div></div>`).join("")+`</details>`).join("")+`</div>`;
+    box.querySelectorAll("[data-shopat]").forEach(b=>b.onclick=()=>{CFG.shopAt=b.dataset.shopat;$("#shopAt").value=CFG.shopAt;putCfg();updLiPh();toast("🛒 קונים ב"+short(CFG.shopAt))});
+    brXbind(hk);return}
   const show=brOpen?hits:hits.slice(0,2);
   box.innerHTML=`<div class="brbox">${xb}<b>${title} (${hits.length})</b>`+show.map(h=>`<div class="br"><div class="nm"><b>${chain?"":esc(h.ch)+" · "}${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}</div></div>`).join("")
     +(hits.length>2?`<button class="btn gray small" id="brMore" style="width:100%;margin-top:6px">${brOpen?"▲ פחות":"▼ עוד "+(hits.length-2)+" סניפים"}</button>`:"")+`</div>`;
@@ -1613,7 +1623,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261217-224618";
+const APP_VER="20261217-225022";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
