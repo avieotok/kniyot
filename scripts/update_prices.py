@@ -1,6 +1,6 @@
 """מוריד את קבצי שקיפות המחירים של הרשתות ובונה את products.json לאפליקציה.
 רץ ב-GitHub Actions כשלוחצים "Run workflow" (מכפתור "עדכן מחירים" באפליקציה)."""
-import gzip, http.cookiejar, io, json, re, sys, urllib.parse, urllib.request, zipfile
+import gzip, html, http.cookiejar, io, json, re, sys, urllib.parse, urllib.request, zipfile
 from datetime import datetime, timezone, timedelta
 
 UA = {"User-Agent": "Mozilla/5.0 (kniyot price updater)"}
@@ -203,7 +203,8 @@ def build_stores():
                 city = cities.get(c.lstrip("0"), "") if c.isdigit() else ("" if c.lower() == "unknown" else c)
                 if not addr and not city:
                     continue
-                rows.append([s["name"], addr, city])
+                cl = lambda t: re.sub(r"\s+", " ", html.unescape(t or "")).strip(" ,")
+                rows.append([cl(s["name"]), cl(addr), cl(city)])
             out[name] = rows
             print(f"OK  stores {name}: {len(rows)}")
         except Exception as e:
