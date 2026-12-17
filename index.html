@@ -545,10 +545,9 @@ function showKpi(k){
     G.sort((a,b)=>b.net-a.net);
     h=kHead(`📦 ${G.length} מוצרים שונים`,range+" · לחץ על מוצר לגרף מחירים")+`<table class="tbl click"><thead><tr><th>מוצר</th><th>פעמים</th><th>כמות</th><th>סה״כ</th></tr></thead><tbody>${G.map(g=>`<tr data-kbc="${esc(g.bc)}"><td><b>${esc(g.name)}</b><br>${chip(g.cat)}</td><td>${g.times}</td><td>${g.unit==="ק״ג"?r2(g.qty).toFixed(3)+" ק״ג":r2(g.qty)}</td><td><b>${money(g.net)}</b><br><span class="bc">${money(g.last)} ליח׳</span></td></tr>`).join("")}</tbody></table>`;
   }else{
-    const D=G.filter(g=>g.disc>0.004).sort((a,b)=>b.disc-a.disc);
+    const D=G.filter(g=>g.disc>0.004),DL=L.filter(l=>+l.disc>0.004).sort((a,b)=>b.date.localeCompare(a.date)||b.disc-a.disc);
     h=kHead("🎁 חסכתי בהנחות",range)+`<div class="kpis" style="margin-top:0"><div class="kpi k4"><span>חסכתי</span><b>${money(disc)}</b></div><div class="kpi k3"><span>מוצרים בהנחה</span><b>${D.length}</b></div><div class="kpi k2"><span>מתוך כל הקנייה</span><b>${net+disc?(disc/(net+disc)*100).toFixed(1):0}%</b></div></div>`+
-      (D.length?`<h3>🏷️ איפה קיבלתי הנחה</h3><table class="tbl click"><thead><tr><th>מוצר</th><th>מחיר מלא</th><th>שילמתי</th><th>חסכתי</th></tr></thead><tbody>${D.map(g=>`<tr data-kbc="${esc(g.bc)}"><td><b>${esc(g.name)}</b></td><td>${money(g.net+g.disc)}</td><td>${money(g.net)}</td><td class="down"><b>${money(g.disc)}</b></td></tr>`).join("")}</tbody></table>`
-      :'<div class="empty">לא היו הנחות בטווח הזה</div>');
+      (DL.length?`<h3>🏷️ על מה ומתי חסכתי</h3><table class="tbl click"><thead><tr><th>תאריך</th><th>מוצר</th><th>שילמתי</th><th>חסכתי</th></tr></thead><tbody>${DL.map(l=>`<tr data-kbc="${esc(l.bc)}"><td><b>${fmtD(l.date)}</b><br><span class="bc">${esc(l.store)}</span></td><td><b>${esc(l.name)}</b><br><span class="bc">${qtyTxt(l)} · מחיר מלא ${money(lineTotal(l))}</span></td><td>${money(lineNet(l))}</td><td class="down"><b>${money(l.disc)}</b></td></tr>`).join("")}</tbody></table><p class="tot">סה״כ חסכתי: ${money(disc)}</p>`:'<div class="empty">לא היו הנחות בטווח הזה</div>');
   }
   openModal(h);
 }
