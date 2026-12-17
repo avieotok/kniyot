@@ -136,8 +136,92 @@ SOURCES = [
     ("קרפור / יינות ביתן", carrefour),
 ]
 
+# ---------- כתובות סניפים (stores.json) ----------
+def city_names():
+    """סמלי יישובים של הלמ"ס -> שם היישוב (data.gov.il)"""
+    try:
+        url = "https://data.gov.il/api/3/action/datastore_search?resource_id=5c78e9fa-c2e2-4771-93ff-7f400a12f7ba&limit=5000"
+        recs = json.loads(get(opener(), url))["result"]["records"]
+        m = {}
+        for r in recs:
+            code = str(r.get("סמל_ישוב") or "").strip().lstrip("0")
+            name = re.sub(r"\s+", " ", str(r.get("שם_ישוב") or "")).strip()
+            name = name.replace("(", "#").replace(")", "(").replace("#", ")")  # הסוגריים בקובץ הפוכים
+            if code and name:
+                m[code] = name
+        print(f"cities: {len(m)}")
+        return m
+    except Exception as e:
+        print(f"ERR cities: {e}")
+        return {}
+
+def cer_stores(user, pw=""):
+    base = "https://url.publishedprices.co.il"
+    op = opener()
+    t = csrf(get(op, base + "/login"))
+    get(op, base + "/login/user", {"username": user, "password": pw, "csrftoken": t})
+    t = csrf(get(op, base + "/file"))
+    d = json.loads(get(op, base + "/file/json/dir", {"sEcho": 1, "iDisplayStart": 0, "iDisplayLength": 10000, "cd": "/", "csrftoken": t}))
+    f = sorted(x["name"] for x in d["aaData"] if x["name"].lower().startswith("stores"))
+    return stores_of(unpack(get(op, f"{base}/file/d/{f[-1]}")))
+
+def bina_stores(prefix):
+    base = f"https://{prefix}.binaprojects.com"
+    op = opener()
+    q = urllib.parse.urlencode({"_": "0", "wReshet": "הכל", "WFileType": "0", "WDate": "", "WStore": ""})
+    lst = json.loads(get(op, f"{base}/MainIO_Hok.aspx?{q}"))
+    f = sorted((x["FileNm"] for x in lst if x["FileNm"].lower().startswith("store")), key=lambda n: n.split("-")[-2] + n.split("-")[-1])
+    link = json.loads(get(op, f"{base}/Download.aspx?FileNm={urllib.parse.quote(f[-1])}"))[0]["SPath"]
+    return stores_of(unpack(get(op, link)))
+
+def shuf_stores():
+    op = opener()
+    html = get(op, "https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=5&storeId=0").decode("utf-8", "replace")
+    link = [h.replace("&amp;", "&") for h in re.findall(r'href="(https://[^"]+\.gz[^"]*)"', html)][0]
+    return stores_of(unpack(get(op, link)))
+
+STORE_SOURCES = [
+    ("סופר ספיר", lambda: bina_stores("supersapir")),
+    ("רמי לוי", lambda: cer_stores("RamiLevi")),
+    ("אושר עד", lambda: cer_stores("osherad")),
+    ("יוחננוף", lambda: cer_stores("yohananof")),
+    ("מעיין 2000", lambda: bina_stores("maayan2000")),
+    ("שפע ברכת השם", lambda: bina_stores("shefabirkathashem")),
+    ("זול ובגדול", lambda: bina_stores("zolvebegadol")),
+    ("שופרסל", shuf_stores),
+]
+
+def build_stores():
+    cities = city_names()
+    out = {}
+    for name, fetch in STORE_SOURCES:
+        try:
+            rows = []
+            for s in fetch():
+                addr = s["addr"] if s["addr"] and s["addr"].lower() != "unknown" else ""
+                c = s["city"].strip()
+                city = cities.get(c.lstrip("0"), "") if c.isdigit() else ("" if c.lower() == "unknown" else c)
+                if not addr and not city:
+                    continue
+                rows.append([s["name"], addr, city])
+            out[name] = rows
+            print(f"OK  stores {name}: {len(rows)}")
+        except Exception as e:
+            print(f"ERR stores {name}: {e}")
+    if out:
+        now = datetime.now(IL)
+        with open("stores.json", "w", encoding="utf-8") as f:
+            json.dump({"v": now.strftime("%Y-%m-%d"), "chains": out}, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"stores.json: {sum(len(v) for v in out.values())} branches")
+
 def main():
     only = set(sys.argv[1:])
+    if "stores" in only:
+        return build_stores()
+    try:
+        build_stores()
+    except Exception as e:
+        print(f"ERR stores: {e}")
     data = []
     for name, fetch in SOURCES:
         if only and not any(o in name for o in only):
