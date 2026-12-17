@@ -1,6 +1,6 @@
 """מוריד את קבצי שקיפות המחירים של הרשתות ובונה את products.json לאפליקציה.
 רץ ב-GitHub Actions כשלוחצים "Run workflow" (מכפתור "עדכן מחירים" באפליקציה)."""
-import gzip, html, http.cookiejar, io, json, re, sys, urllib.parse, urllib.request, zipfile
+import gzip, html, http.cookiejar, os, io, json, re, sys, urllib.parse, urllib.request, zipfile
 from datetime import datetime, timezone, timedelta
 
 UA = {"User-Agent": "Mozilla/5.0 (kniyot price updater)"}
@@ -58,7 +58,7 @@ def cerberus(user, store, pw=""):
     d = json.loads(get(op, base + "/file/json/dir", {"sEcho": 1, "iDisplayStart": 0, "iDisplayLength": 10000, "cd": "/", "csrftoken": t}))
     if d.get("error"):
         raise RuntimeError(d["error"])
-    files = sorted(x["name"] for x in d["aaData"] if x["name"].startswith("PriceFull") and f"-{store}-" in x["name"])
+    files = sorted(x["name"] for x in d["aaData"] if re.match(rf"PriceFull\d+-\d+-{store}-\d{{8}}", x["name"]))
     if not files:
         raise RuntimeError(f"no PriceFull for store {store}")
     return get(op, f"{base}/file/d/{files[-1]}"), files[-1]
@@ -69,11 +69,19 @@ def bina(prefix, store):
     op = opener()
     q = urllib.parse.urlencode({"_": "0", "wReshet": "הכל", "WFileType": "4", "WDate": "", "WStore": ""})
     lst = json.loads(get(op, f"{base}/MainIO_Hok.aspx?{q}"))
-    files = sorted((x["FileNm"] for x in lst if f"-{store}-" in x["FileNm"]), key=lambda n: n.split("-")[-2] + n.split("-")[-1])
+    files = sorted((x["FileNm"] for x in lst if re.match(rf"PriceFull\d+-\d+-{store}-\d{{8}}", x["FileNm"])), key=lambda n: n.split("-")[-2] + n.split("-")[-1])
     if not files:
         raise RuntimeError(f"no PriceFull for store {store}")
     link = json.loads(get(op, f"{base}/Download.aspx?FileNm={urllib.parse.quote(files[-1])}"))[0]["SPath"]
     return get(op, link), files[-1]
+
+def shufersal_store(sid, name):
+    op = opener()
+    base = "https://prices.shufersal.co.il/FileObject/UpdateCategory"
+    pf = [h.replace("&amp;", "&") for h in re.findall(r'href="(https://[^"]+\.gz[^"]*)"', get(op, f"{base}?catID=2&storeId={sid}").decode("utf-8", "replace"))]
+    if not pf:
+        raise RuntimeError(f"no PriceFull for store {sid}")
+    return get(op, pf[0]), f"{sid} {name}"
 
 def shufersal():
     """שופרסל – prices.shufersal.co.il (הקבצים עצמם ב-Azure)"""
@@ -204,7 +212,7 @@ def build_stores():
                 if not addr and not city:
                     continue
                 cl = lambda t: re.sub(r"\s+", " ", html.unescape(t or "")).strip(" ,")
-                rows.append([cl(s["name"]), cl(addr), cl(city)])
+                rows.append([cl(s["name"]), cl(addr), cl(city), s["id"]])
             out[name] = rows
             print(f"OK  stores {name}: {len(rows)}")
         except Exception as e:
@@ -214,21 +222,92 @@ def build_stores():
         with open("stores.json", "w", encoding="utf-8") as f:
             json.dump({"v": now.strftime("%Y-%m-%d"), "chains": out}, f, ensure_ascii=False, separators=(",", ":"))
         print(f"stores.json: {sum(len(v) for v in out.values())} branches")
+    return out
+
+# ---------- בחירת סניף לפי עיר / סניף מבוקש ----------
+CHAINS = [  # שם, סוג, משתמש/אתר, סניף ברירת מחדל, שם הסניף
+    ("סופר ספיר", "bina", "supersapir", "76", "כנפי נשרים"),
+    ("רמי לוי", "cer", "RamiLevi", "22", "כנפי נשרים"),
+    ("אושר עד", "cer", "osherad", "3", "גבעת שאול"),
+    ("יוחננוף", "cer", "yohananof", "20", "תלפיות"),
+    ("מעיין 2000", "bina", "maayan2000", "9", "גבעת מרדכי"),
+    ("שפע ברכת השם", "bina", "shefabirkathashem", "31", "בית וגן"),
+    ("זול ובגדול", "bina", "zolvebegadol", "13", "הר נוף"),
+    ("שופרסל", "shuf", "", "", ""),
+]
+cityN = lambda t: re.sub(r"[\s\-–\"'״׳().,]", "", t or "")
+
+def parse_where(w):
+    parts = [p.strip() for p in (w or "").split("|")]
+    city, picks = (parts[0] if parts else ""), {}
+    for p in parts[1:]:
+        if "=" in p:
+            k, v = p.split("=", 1)
+            picks[k.strip()] = v.strip().lstrip("0") or "0"
+    return city, picks
+
+def plan_sources(stores, where):
+    city, picks = parse_where(where)
+    cn = cityN(city)
+    if cn in ("", cityN("ירושלים")) and not picks:
+        cn = ""
+    out = []
+    for short, kind, arg, did, dname in CHAINS:
+        rows = stores.get(short, [])
+        row = None
+        if short in picks:
+            row = next((r for r in rows if len(r) > 3 and r[3] == picks[short]), None)
+        elif cn:
+            row = next((r for r in rows if len(r) > 3 and (cityN(r[2]) == cn or (not r[2] and cn in cityN(r[0])))), None)
+        def fetcher(kind=kind, arg=arg, sid=None, name=None):
+            if kind == "cer":
+                return cerberus(arg, sid.zfill(3))
+            if kind == "bina":
+                return bina(arg, sid.zfill(3))
+            if sid:
+                return shufersal_store(sid, name)
+            return shufersal()
+        default = (f"{short} – {dname}" if dname else short, lambda f=fetcher, d=did, n=dname: f(sid=d, name=n) if d else f())
+        if row:
+            nm = row[0] if cityN(row[2]) and cityN(row[2])[:4] in cityN(row[0]) else f"{row[0]}, {row[2]}" if row[2] else row[0]
+            out.append((f"{short} – {nm}", lambda f=fetcher, r=row: f(sid=r[3], name=r[0]), default))
+        else:
+            out.append(((default[0] + " (ירושלים)") if cn else default[0], default[1], None))
+    return out
 
 def main():
     only = set(sys.argv[1:])
     if "stores" in only:
         return build_stores()
+    stores = {}
     try:
-        build_stores()
+        stores = build_stores() or {}
     except Exception as e:
         print(f"ERR stores: {e}")
+    where = (os.environ.get("WHERE") or "").strip()
+    if not where:
+        try:
+            where = json.load(open("products.json", encoding="utf-8")).get("where", "")
+        except Exception:
+            where = ""
+    if where in ("-", "ברירת מחדל", "ירושלים"):
+        where = ""
+    print(f"where: {where or '(ירושלים – ברירת מחדל)'}")
     data = []
-    for name, fetch in SOURCES:
+    plan = plan_sources(stores, where) + [s for s in SOURCES if s[0].startswith("קרפור")]
+    for item in plan:
+        name, fetch = item[0], item[1]
+        fallback = item[2] if len(item) > 2 else None
         if only and not any(o in name for o in only):
             continue
         try:
-            res = fetch()
+            try:
+                res = fetch()
+            except Exception as e:
+                if not fallback:
+                    raise
+                print(f"ERR {name}: {e} – עובר לסניף ברירת המחדל")
+                name, res = fallback[0], fallback[1]()
             raw, fname = res[0], res[1]
             label = f"{name} – {res[2]}" if len(res) > 2 else name
             items = parse(raw)
@@ -246,7 +325,7 @@ def main():
         w = next(d[bc]["w"] for _, d in data if bc in d)
         items[bc] = [max(names, key=len), [d[bc]["p"] if bc in d else None for _, d in data], w]
     now = datetime.now(IL)
-    out = {"v": now.strftime("%Y-%m-%d"), "t": now.strftime("%H:%M"), "chains": [n for n, _ in data], "items": items}
+    out = {"v": now.strftime("%Y-%m-%d"), "t": now.strftime("%H:%M"), "where": where, "chains": [n for n, _ in data], "items": items}
     with open("products.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print(f"products.json: {len(items)} products from {len(data)} chains")

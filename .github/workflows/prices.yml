@@ -2,6 +2,11 @@ name: עדכון מחירים
 
 on:
   workflow_dispatch:        # רק ידני: כפתור "Run workflow" לפני קניות
+    inputs:
+      where:
+        description: "עיר הקנייה (אפשר להדביק את הקוד מהאפליקציה). ריק = כמו בפעם הקודמת · ירושלים = ברירת מחדל"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -16,6 +21,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: הורדת מחירים ובניית המאגר
+        env:
+          WHERE: ${{ inputs.where }}
         run: python scripts/update_prices.py
       - name: שמירה
         run: |

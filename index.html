@@ -452,7 +452,7 @@ function putList(){try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}ca
   if(db){const data={items:JSON.parse(JSON.stringify(LIST))};listBusy=listBusy.then(()=>db.doc("config/list").set(data)).catch(()=>toast("⚠️ השמירה נכשלה"))}renderList()}
 /* ---------- סנכרון משפחתי דרך גוגל שיטס ---------- */
 const GS_CODE="// סנכרון \"הקניות שלי\" – להדביק ב-Apps Script של גיליון גוגל ולפרוס כאפליקציית אינטרנט\nconst SH='data';\nfunction sheet_(){const ss=SpreadsheetApp.getActive();return ss.getSheetByName(SH)||ss.insertSheet(SH)}\nfunction out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}\nfunction auth_(k){const p=PropertiesService.getScriptProperties();let s=p.getProperty('KEY');\n  if(!s&&k&&String(k).length>=16){p.setProperty('KEY',String(k));s=String(k)}return !!s&&k===s}\nfunction doGet(e){const k=e.parameter.k;if(!auth_(k))return out_({err:'key'});\n  const since=+e.parameter.since||0,sh=sheet_(),now=Date.now(),rows=[];\n  if(sh.getLastRow()){sh.getDataRange().getValues().forEach(r=>{if(!r[0]||+r[1]<=since)return;\n    rows.push({id:String(r[0]),ts:+r[1],del:!!r[2],json:r.slice(3).map(c=>String(c).slice(1)).join('')})})}\n  return out_({ok:1,now:now,rows:rows})}\nfunction doPost(e){const b=JSON.parse(e.postData.contents);if(!auth_(b.k))return out_({err:'key'});\n  const lock=LockService.getScriptLock();lock.waitLock(25000);\n  try{const sh=sheet_(),n=sh.getLastRow(),idx={};\n    if(n)sh.getRange(1,1,n,1).getValues().forEach((r,i)=>{idx[r[0]]=i+1});\n    let ts=Date.now();\n    (b.puts||[]).forEach(p=>{const j=p.del?'':String(p.json||''),parts=[];for(let i=0;i<j.length;i+=40000)parts.push('~'+j.slice(i,i+40000));\n      const row=[String(p.id),ts,p.del?1:''].concat(parts);let r=idx[p.id];if(!r){r=sh.getLastRow()+1;idx[p.id]=r}\n      const w=Math.max(sh.getLastColumn(),row.length);sh.getRange(r,1,1,w).clearContent();\n      const rg=sh.getRange(r,1,1,row.length);rg.setNumberFormat('@');rg.setValues([row]);ts++});\n    return out_({ok:1,now:ts})}finally{lock.releaseLock()}}\n";
-const SYK=KEY+"_sync",PERSONAL=["shopAt","shopCity"];let SYNC=null;try{SYNC=JSON.parse(localStorage.getItem(SYK))}catch(e){}
+const SYK=KEY+"_sync",PERSONAL=["shopAt","shopCity","pricePicks"];let SYNC=null;try{SYNC=JSON.parse(localStorage.getItem(SYK))}catch(e){}
 let syncSince=+(localStorage.getItem(SYK+"_since")||0),syncPend={},syncQ={},syncT=0,syncBusy=false,syncOk=0,syncErr="";
 function syncOn(){return !db&&!!(SYNC&&SYNC.u&&SYNC.k)}
 function cfgShared(){const c=JSON.parse(JSON.stringify(CFG));PERSONAL.forEach(k=>delete c[k]);return c}
@@ -1182,8 +1182,8 @@ function renderBranches(){const box=$("#branchBox");if(!box)return;const city=(C
   if(hid===hk){box.innerHTML=`<button class="brshow" id="brShow" type="button">📍 הצג סניפים</button>`;$("#brShow").onclick=()=>{try{localStorage.removeItem(KEY+"_brhide")}catch(e){}renderBranches()};return}
   const xb=`<button class="brx" id="brX" type="button" aria-label="נקה את הסניפים מהתצוגה">✖ נקה</button>`;
   const names=chain?[chain]:Object.keys(all),hits=[];
-  names.forEach(ch=>(all[ch]||[]).forEach(([nm,ad,ct])=>{const c=cityN(ct);
-    if(c?(c===cn||(cn.length>2&&(c.startsWith(cn)||cn.startsWith(c)))):(cityN(nm).includes(cn)||cityN(String(ad).split(",").slice(1).join("")).includes(cn)))hits.push({ch,nm,ad,ct:ct||city})}));
+  names.forEach(ch=>(all[ch]||[]).forEach(([nm,ad,ct,id])=>{const c=cityN(ct);
+    if(c?(c===cn||(cn.length>2&&(c.startsWith(cn)||cn.startsWith(c)))):(cityN(nm).includes(cn)||cityN(String(ad).split(",").slice(1).join("")).includes(cn)))hits.push({ch,nm,ad,ct:ct||city,id})}));
   const title=`📍 ${chain?"סניפי "+esc(chain):"סניפים"} ב${esc(city)}`;
   if(!hits.length){box.innerHTML=`<div class="brbox">${xb}<b>${title}</b><div style="font-size:14px;color:var(--muted);margin:4px 0 8px">${STORES?"לא מצאתי במאגר סניף כאן – אפשר לחפש בניווט:":"טוען כתובות…"}</div><div class="row" style="gap:8px">${navBtns((chain||"סופרמרקט")+" "+city)}</div></div>`;brXbind(hk);return}
   if(!chain){const G={};hits.forEach(h=>(G[h.ch]=G[h.ch]||[]).push(h));const ks=Object.keys(G).sort((a,b)=>G[b].length-G[a].length);
@@ -1191,16 +1191,36 @@ function renderBranches(){const box=$("#branchBox");if(!box)return;const city=(C
     box.innerHTML=`<div class="brbox">${xb}<b>📍 איפה אפשר לקנות ב${esc(city)}</b><div style="font-size:14px;color:var(--muted);margin:2px 0 6px">${ks.length} רשתות · ${hits.length} סניפים – לחץ על רשת לראות סניפים</div>`+
       ks.map(c=>`<details class="brch"><summary><span>🏪 <b>${esc(c)}</b></span><span class="cnt">${G[c].length} ${G[c].length===1?"סניף":"סניפים"}</span></summary>`+
         (lbl(c)?`<button class="btn green small" data-shopat="${esc(lbl(c))}" style="width:100%;margin:6px 0">🛒 אני קונה ב${esc(c)}</button>`:"")+
-        G[c].map(h=>`<div class="br"><div class="nm"><b>${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}</div></div>`).join("")+`</details>`).join("")+`</div>`;
+        G[c].map(h=>`<div class="br"><div class="nm"><b>${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}${pickBtn(h)}</div></div>`).join("")+`</details>`).join("")+priceFoot(city)+`</div>`;
+    brPickBind();
     box.querySelectorAll("[data-shopat]").forEach(b=>b.onclick=()=>{CFG.shopAt=b.dataset.shopat;$("#shopAt").value=CFG.shopAt;putCfg();updLiPh();toast("🛒 קונים ב"+short(CFG.shopAt))});
     brXbind(hk);return}
   const show=brOpen?hits:hits.slice(0,2);
-  box.innerHTML=`<div class="brbox">${xb}<b>${title} (${hits.length})</b>`+show.map(h=>`<div class="br"><div class="nm"><b>${chain?"":esc(h.ch)+" · "}${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}</div></div>`).join("")
-    +(hits.length>2?`<button class="btn gray small" id="brMore" style="width:100%;margin-top:6px">${brOpen?"▲ פחות":"▼ עוד "+(hits.length-2)+" סניפים"}</button>`:"")+`</div>`;
+  const cur=PDB&&CFG.shopAt?CFG.shopAt.split(" – ").slice(1).join(" – "):"";
+  box.innerHTML=`<div class="brbox">${xb}<b>${title} (${hits.length})</b>${cur?`<div style="font-size:14px;color:var(--muted);margin-top:2px">💰 המחירים כרגע מסניף: <b>${esc(cur)}</b></div>`:""}`+show.map(h=>`<div class="br"><div class="nm"><b>${chain?"":esc(h.ch)+" · "}${esc(h.nm)}</b><small>${esc(h.ad||"")}${h.ad?", ":""}${esc(h.ct)}</small></div><div class="nv">${navBtns(h.ch+" "+(h.ad||h.nm)+", "+h.ct)}${pickBtn(h)}</div></div>`).join("")
+    +(hits.length>2?`<button class="btn gray small" id="brMore" style="width:100%;margin-top:6px">${brOpen?"▲ פחות":"▼ עוד "+(hits.length-2)+" סניפים"}</button>`:"")+priceFoot(city)+`</div>`;brPickBind();
   const m=$("#brMore");if(m)m.onclick=()=>{brOpen=!brOpen;renderBranches()};brXbind(hk)}
+function pickBtn(h){if(!h.id||inClaude)return"";const on=(CFG.pricePicks||{})[h.ch]===h.id;
+  return `<button class="btn small ${on?"green":"gray"}" data-pick="${esc(h.ch)}" data-pid="${esc(h.id)}" title="מחירים מהסניף הזה">${on?"✅ מחירים מכאן":"💰 מחירים מכאן"}</button>`}
+function priceFoot(city){if(inClaude)return"";const w=PDB&&PDB.where?PDB.where.split("|")[0].trim():"";
+  return `<button class="btn orange" id="brPrices" style="width:100%;margin-top:10px">💰 ${cityN(w)===cityN(city)?"עדכן מחירים מהסניפים ב":"קבל מחירים מהסניפים ב"}${esc(city)}</button>`}
+function priceCode(){const city=(CFG.shopCity||"").trim(),P=CFG.pricePicks||{};return [city].concat(Object.keys(P).map(k=>k+"="+P[k])).join(" | ")}
+function brPickBind(){$$("#branchBox [data-pick]").forEach(b=>b.onclick=()=>{const P={...(CFG.pricePicks||{})},c=b.dataset.pick;
+    if(P[c]===b.dataset.pid)delete P[c];else P[c]=b.dataset.pid;CFG.pricePicks=P;putCfg();toast(P[c]?"✅ נבחר – לחץ על 💰 קבל מחירים כדי לעדכן":"בוטל")});
+  const b=$("#brPrices");if(b)b.onclick=priceWhereModal}
+async function priceWhereModal(){const code=priceCode();let copied=false;try{await navigator.clipboard.writeText(code);copied=true}catch(e){}
+  openModal(`<h2 style="margin-top:0">💰 מחירים מהסניפים ב${esc((CFG.shopCity||"").trim())}</h2>
+  <ol style="padding-inline-start:20px;line-height:1.8;margin:0 0 10px">
+   <li>${copied?"✅ הקוד הועתק:":"העתק את הקוד:"}<div style="background:var(--soft);border-radius:10px;padding:8px 10px;font-weight:700;user-select:all;-webkit-user-select:all">${esc(code)}</div></li>
+   <li>לחץ על הכפתור הירוק (נפתח GitHub) ← <b>Run workflow</b></li>
+   <li>בשדה שנפתח <b>הדבק את הקוד</b> ← שוב <b>Run workflow</b></li>
+   <li>חכה 3 דקות, חזור ולחץ <b>🔄 עדכן מחירים</b></li></ol>
+  <p style="font-size:14px;color:var(--muted);margin:0 0 10px">רשת שאין לה סניף בעיר תישאר עם מחירי ירושלים. הבחירה נשמרת – בפעם הבאה מספיק Run workflow בלי קוד. המחירים משותפים לכל מי שמשתמש באפליקציה.</p>
+  <div class="row"><button class="btn orange" id="pwCopy">📋 העתק שוב</button><a class="btn green" target="_blank" rel="noopener" href="https://github.com/avieotok/kniyot/actions/workflows/prices.yml">▶️ פתח GitHub</a><button class="btn gray" data-close>סגור</button></div>`);
+  $("#pwCopy").onclick=async()=>{try{await navigator.clipboard.writeText(code);toast("✅ הועתק")}catch(e){toast("סמן את הקוד והעתק")}}}
 function brXbind(hk){const x=$("#brX");if(x)x.onclick=()=>{try{localStorage.setItem(KEY+"_brhide",hk)}catch(e){}brOpen=false;renderBranches()}}
 function renderPdbInfo(){const el=$("#pdbInfo");if(!el)return;
-  el.innerHTML=PDB?`המחירים מתאריך <b>${esc(pdbLabel(PDB))}</b> · ${Object.keys(PDB.items).length.toLocaleString("he-IL")} מוצרים<br><span style="font-size:14px;color:var(--muted)">${PDB.chains.map(esc).join(" · ")}</span>${inClaude?"":'<br><span style="font-size:14px;color:var(--muted)">לפני קניות – לחץ על הכפתור כדי לקבל מחירים של היום.</span>'}`:"טוען את מאגר המחירים…"}
+  el.innerHTML=PDB?`📍 המחירים מסניפים ב: <b>${esc((PDB.where||"").split("|")[0].trim()||"ירושלים")}</b><br>המחירים מתאריך <b>${esc(pdbLabel(PDB))}</b> · ${Object.keys(PDB.items).length.toLocaleString("he-IL")} מוצרים<br><span style="font-size:14px;color:var(--muted)">${PDB.chains.map(esc).join(" · ")}</span>${inClaude?"":'<br><span style="font-size:14px;color:var(--muted)">לפני קניות – לחץ על הכפתור כדי לקבל מחירים של היום.</span>'}`:"טוען את מאגר המחירים…"}
 async function refreshPrices(btn){
   const old=btn.textContent;btn.disabled=true;btn.innerHTML='<span class="spin"></span> בודק…';
   const d=await loadPdb(true);btn.disabled=false;btn.textContent=old;
@@ -1623,7 +1643,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261217-225022";
+const APP_VER="20261217-225742";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
@@ -1638,7 +1658,7 @@ checkVersion();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVersion()});
 
 /* ---------- הפעלה ---------- */
-function renderAll(){fillLists();if(!rangeSet&&RECS.length){rangeSet=true;setRange("all")}else renderReport();renderProducts();renderReceipts();
+function renderAll(){if(PDB&&CFG.shopAt&&!PDB.chains.includes(CFG.shopAt)){const m=PDB.chains.find(c=>short(c)===short(CFG.shopAt));if(m){CFG.shopAt=m;try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}}}fillLists();if(!rangeSet&&RECS.length){rangeSet=true;setRange("all")}else renderReport();renderProducts();renderReceipts();
   if(!uRangeSet&&RECS.length){uRangeSet=true;uRange("all")}else renderUsage();renderBudget();renderRises();renderMonths();renderTopYear();renderDeposits();renderStoreCmp();renderChainSave();renderPdbInfo();renderList();renderHome();
   if(document.activeElement!==$("#setBudget"))$("#setBudget").value=CFG.budget||"";if(document.activeElement!==$("#setPct"))$("#setPct").value=CFG.alertPct||5}
 $("#nDate").value=today();addLine();setRange("all");$("#uFrom").value=today();$("#uTo").value=today();
