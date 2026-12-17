@@ -63,6 +63,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .quick button{border:2px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;min-height:44px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
 .kpi{border-radius:16px;padding:14px;color:#fff}.kpi b{display:block;font-size:24px;margin-top:4px}.kpi span{font-size:13px}
+.kpi[data-k]{cursor:pointer;position:relative;transition:transform .12s,box-shadow .12s;box-shadow:0 6px 16px rgba(0,0,0,.18)}.kpi[data-k]:active{transform:scale(.96)}.kpi[data-k]::after{content:'לפרטים ›';position:absolute;left:12px;bottom:10px;font-size:12px;opacity:.85;background:rgba(255,255,255,.22);padding:2px 8px;border-radius:20px}
+.kback{margin-bottom:10px}.kbig{font-size:30px;font-weight:800;margin:6px 0 2px}
 .k1{background:#e64578}.k2{background:#3a6fe0}.k3{background:#14a89b}.k4{background:#e8890c}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{background:var(--soft);color:var(--purple);text-align:right;padding:9px 8px;position:sticky;top:0;white-space:nowrap}
@@ -283,10 +285,10 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
         <button data-q="90">3 חודשים</button><button data-q="year">השנה</button><button data-q="all">הכול</button>
       </div>
       <div class="kpis">
-        <div class="kpi k1"><span>💰 סה״כ הוצאה</span><b id="kTotal">0</b></div>
-        <div class="kpi k2"><span>🧾 קניות</span><b id="kRec">0</b></div>
-        <div class="kpi k3"><span>📦 מוצרים שונים</span><b id="kProd">0</b></div>
-        <div class="kpi k4"><span>🎁 חסכתי בהנחות</span><b id="kSave">0</b></div>
+        <div class="kpi k1" data-k="total"><span>💰 סה״כ הוצאה</span><b id="kTotal">0</b></div>
+        <div class="kpi k2" data-k="rec"><span>🧾 קניות</span><b id="kRec">0</b></div>
+        <div class="kpi k3" data-k="prod"><span>📦 מוצרים שונים</span><b id="kProd">0</b></div>
+        <div class="kpi k4" data-k="save"><span>🎁 חסכתי בהנחות</span><b id="kSave">0</b></div>
       </div>
       <details class="sub"><summary>🔎 סינון לפי תאריכים, מוצר או קטגוריה</summary>
       <div class="row">
@@ -516,6 +518,49 @@ function renderReport(){
 }
 $("#repTbl").addEventListener("click",e=>{const tr=e.target.closest("tr[data-bc]");if(tr)showProduct(tr.dataset.bc)});
 
+/* ---------- פירוט הכרטיסים הגדולים בדוחות ---------- */
+let KPI_LAST=null;
+const kHead=(t,sub)=>`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${t}</h2><button class="btn gray small" data-close>✖</button></div><p style="color:var(--muted);margin:4px 0 10px;font-size:14px">${sub}</p>`;
+function kBars(obj,colorOf){const E=Object.entries(obj).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...E.map(e=>e[1]));
+  return E.map(([n,v])=>`<div class="bar"><div class="n">${esc(n)}</div><div class="t"><div class="f" style="width:${v/mx*100}%;background:${colorOf(n)}"></div></div><div class="v">${money(v)}</div></div>`).join("")}
+function kRecs(L){const m={};L.forEach(l=>{const r=m[l.rid]||(m[l.rid]={rid:l.rid,date:l.date,store:l.store,n:0,net:0,disc:0});r.n++;r.net+=lineNet(l);r.disc+=+(l.disc||0)});
+  return Object.values(m).sort((a,b)=>b.date.localeCompare(a.date))}
+function showKpi(k){
+  const L=filtered(),range=`${fmtD($("#fFrom").value)} עד ${fmtD($("#fTo").value)}`;KPI_LAST=k;
+  if(!L.length){openModal(kHead("📊 פירוט",range)+'<div class="empty">אין קניות בטווח הזה 🤷‍♂️</div>');return}
+  const net=L.reduce((s,l)=>s+lineNet(l),0),disc=L.reduce((s,l)=>s+(+l.disc||0),0),R=kRecs(L),G=groupByProduct(L);
+  const COLORS=["#8338ec","#3a86ff","#ff5d8f","#14a89b","#e8890c","#e64578","#06d6a0"];
+  let h="";
+  if(k==="total"){
+    const cm={},sm={};L.forEach(l=>{cm[l.cat]=(cm[l.cat]||0)+lineNet(l);sm[l.store||"לא ידוע"]=(sm[l.store||"לא ידוע"]||0)+lineNet(l)});
+    const stores=Object.keys(sm);
+    h=kHead("💰 סה״כ הוצאה",range)+`<div class="kpis" style="margin-top:0"><div class="kpi k1"><span>שילמתי</span><b>${money(net)}</b></div><div class="kpi k2"><span>ממוצע לקנייה</span><b>${money(net/R.length)}</b></div><div class="kpi k4"><span>בלי ההנחות היה</span><b>${money(net+disc)}</b></div></div>
+      <h3>🎨 לפי קטגוריה</h3>${kBars(cm,c=>CATS[c]||"#999")}
+      <h3>🏪 לפי חנות</h3>${kBars(sm,n=>COLORS[stores.indexOf(n)%COLORS.length])}
+      <h3>🏆 10 המוצרים שעלו לי הכי הרבה</h3><table class="tbl click"><tbody>${G.sort((a,b)=>b.net-a.net).slice(0,10).map((g,i)=>`<tr data-kbc="${esc(g.bc)}"><td>${["🥇","🥈","🥉"][i]||i+1+"."}</td><td><b>${esc(g.name)}</b><br>${chip(g.cat)}</td><td><b>${money(g.net)}</b><br><span class="bc">${(g.net/net*100).toFixed(0)}% מהכל</span></td></tr>`).join("")}</tbody></table>`;
+  }else if(k==="rec"){
+    h=kHead(`🧾 ${R.length} קניות`,range+" · לחץ על קנייה לפירוט הקבלה")+`<table class="tbl click"><thead><tr><th>תאריך</th><th>חנות</th><th>שורות</th><th>סה״כ</th></tr></thead><tbody>${R.map(r=>`<tr data-krid="${esc(r.rid)}"><td><b>${fmtD(r.date)}</b></td><td>${esc(r.store)}</td><td>${r.n}</td><td><b>${money(r.net)}</b>${r.disc?`<br><span class="down" style="font-size:12px">חסכתי ${money(r.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table>
+      <p class="tot">סה״כ: ${money(net)}</p>`;
+  }else if(k==="prod"){
+    G.sort((a,b)=>b.net-a.net);
+    h=kHead(`📦 ${G.length} מוצרים שונים`,range+" · לחץ על מוצר לגרף מחירים")+`<table class="tbl click"><thead><tr><th>מוצר</th><th>פעמים</th><th>כמות</th><th>סה״כ</th></tr></thead><tbody>${G.map(g=>`<tr data-kbc="${esc(g.bc)}"><td><b>${esc(g.name)}</b><br>${chip(g.cat)}</td><td>${g.times}</td><td>${g.unit==="ק״ג"?r2(g.qty).toFixed(3)+" ק״ג":r2(g.qty)}</td><td><b>${money(g.net)}</b><br><span class="bc">${money(g.last)} ליח׳</span></td></tr>`).join("")}</tbody></table>`;
+  }else{
+    const D=G.filter(g=>g.disc>0.004).sort((a,b)=>b.disc-a.disc);
+    h=kHead("🎁 חסכתי בהנחות",range)+`<div class="kpis" style="margin-top:0"><div class="kpi k4"><span>חסכתי</span><b>${money(disc)}</b></div><div class="kpi k3"><span>מוצרים בהנחה</span><b>${D.length}</b></div><div class="kpi k2"><span>מתוך כל הקנייה</span><b>${net+disc?(disc/(net+disc)*100).toFixed(1):0}%</b></div></div>`+
+      (D.length?`<h3>🏷️ איפה קיבלתי הנחה</h3><table class="tbl click"><thead><tr><th>מוצר</th><th>מחיר מלא</th><th>שילמתי</th><th>חסכתי</th></tr></thead><tbody>${D.map(g=>`<tr data-kbc="${esc(g.bc)}"><td><b>${esc(g.name)}</b></td><td>${money(g.net+g.disc)}</td><td>${money(g.net)}</td><td class="down"><b>${money(g.disc)}</b></td></tr>`).join("")}</tbody></table>`
+      :'<div class="empty">לא היו הנחות בטווח הזה</div>');
+  }
+  openModal(h);
+}
+$$(".kpi[data-k]").forEach(el=>el.addEventListener("click",()=>showKpi(el.dataset.k)));
+$("#modalBox").addEventListener("click",e=>{
+  const b=e.target.closest("[data-kbc]"),r=e.target.closest("[data-krid]"),bk=e.target.closest("[data-kback]");
+  if(bk){showKpi(KPI_LAST);return}
+  if(!b&&!r)return;
+  if(b)showProduct(b.dataset.kbc);else showReceipt(r.dataset.krid);
+  $("#modalBox").insertAdjacentHTML("afterbegin",'<button class="btn gray small kback" data-kback>→ חזרה לרשימה</button>');$("#modalBox").scrollTop=0;
+});
+
 /* ---------- מוצרים ---------- */
 function renderProducts(){
   const q=$("#pText").value.trim().toLowerCase(),s=$("#pSort").value;
@@ -543,6 +588,12 @@ function showProduct(bc){
 }
 
 /* ---------- קבלות ---------- */
+function showReceipt(id){const r=RECS.find(x=>x.id===id);if(!r)return;openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🧾 ${fmtD(r.date)} – ${esc(r.store)}</h2><button class="btn gray small" data-close>✖</button></div>
+    <table class="tbl" style="margin-top:10px"><thead><tr><th>מוצר</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>${r.lines.map(l=>`<tr><td>${esc(l.name)}<br><span class="bc">${esc(l.bc)}</span></td><td>${qtyTxt(l)}</td><td>${money(l.price)}</td><td>${money(lineNet(l))}${l.disc?`<br><span class="down" style="font-size:12px">הנחה ${money(l.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table>
+    <p class="tot">סה״כ: ${money(r.lines.reduce((s,l)=>s+lineNet(l),0))}</p>
+    ${receiptCompare(r)}
+    ${(r.photos||[]).length?`<h3>📷 תמונות הקבלה</h3><div class="thumbs" style="justify-content:flex-start">${r.photos.filter(id=>/^[A-Za-z0-9_-]+$/.test(id)).map(id=>`<a href="/_blob/${id}" target="_blank" rel="noopener"><img src="/_blob/${id}" alt="תמונת קבלה" style="width:90px;height:120px;border-color:var(--line)"></a>`).join("")}</div>`:""}`)}
+
 function renderReceipts(){
   const R=RECS.slice().sort((a,b)=>b.date.localeCompare(a.date));
   $("#recList").innerHTML=R.map(r=>{const net=r.lines.reduce((s,l)=>s+lineNet(l),0);
@@ -552,11 +603,7 @@ function renderReceipts(){
 }
 $("#recList").addEventListener("click",async e=>{
   const v=e.target.closest("[data-view]"),d=e.target.closest("[data-del]");
-  if(v){const r=RECS.find(x=>x.id===v.dataset.view);openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🧾 ${fmtD(r.date)} – ${esc(r.store)}</h2><button class="btn gray small" data-close>✖</button></div>
-    <table class="tbl" style="margin-top:10px"><thead><tr><th>מוצר</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>${r.lines.map(l=>`<tr><td>${esc(l.name)}<br><span class="bc">${esc(l.bc)}</span></td><td>${qtyTxt(l)}</td><td>${money(l.price)}</td><td>${money(lineNet(l))}${l.disc?`<br><span class="down" style="font-size:12px">הנחה ${money(l.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table>
-    <p class="tot">סה״כ: ${money(r.lines.reduce((s,l)=>s+lineNet(l),0))}</p>
-    ${receiptCompare(r)}
-    ${(r.photos||[]).length?`<h3>📷 תמונות הקבלה</h3><div class="thumbs" style="justify-content:flex-start">${r.photos.filter(id=>/^[A-Za-z0-9_-]+$/.test(id)).map(id=>`<a href="/_blob/${id}" target="_blank" rel="noopener"><img src="/_blob/${id}" alt="תמונת קבלה" style="width:90px;height:120px;border-color:var(--line)"></a>`).join("")}</div>`:""}`)}
+  if(v)showReceipt(v.dataset.view);
   if(d&&await ask("למחוק את הקבלה הזאת?","🗑️ מחק")){await delRecDb(d.dataset.del);toast("הקבלה נמחקה")}
 });
 
