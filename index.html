@@ -63,8 +63,6 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .quick button{border:2px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;min-height:44px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
 .kpi{border-radius:16px;padding:14px;color:#fff}.kpi b{display:block;font-size:24px;margin-top:4px}.kpi span{font-size:13px}
-.kpi[data-k]{cursor:pointer;position:relative;transition:transform .12s,box-shadow .12s;box-shadow:0 6px 16px rgba(0,0,0,.18)}.kpi[data-k]:active{transform:scale(.96)}.kpi[data-k]::after{content:'לפרטים ›';position:absolute;left:12px;bottom:10px;font-size:12px;opacity:.85;background:rgba(255,255,255,.22);padding:2px 8px;border-radius:20px}
-.kback{margin-bottom:10px}.kbig{font-size:30px;font-weight:800;margin:6px 0 2px}
 .k1{background:#e64578}.k2{background:#3a6fe0}.k3{background:#14a89b}.k4{background:#e8890c}
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{background:var(--soft);color:var(--purple);text-align:right;padding:9px 8px;position:sticky;top:0;white-space:nowrap}
@@ -285,10 +283,10 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
         <button data-q="90">3 חודשים</button><button data-q="year">השנה</button><button data-q="all">הכול</button>
       </div>
       <div class="kpis">
-        <div class="kpi k1" data-k="total"><span>💰 סה״כ הוצאה</span><b id="kTotal">0</b></div>
-        <div class="kpi k2" data-k="rec"><span>🧾 קניות</span><b id="kRec">0</b></div>
-        <div class="kpi k3" data-k="prod"><span>📦 מוצרים שונים</span><b id="kProd">0</b></div>
-        <div class="kpi k4" data-k="save"><span>🎁 חסכתי בהנחות</span><b id="kSave">0</b></div>
+        <div class="kpi k1"><span>💰 סה״כ הוצאה</span><b id="kTotal">0</b></div>
+        <div class="kpi k2"><span>🧾 קניות</span><b id="kRec">0</b></div>
+        <div class="kpi k3"><span>📦 מוצרים שונים</span><b id="kProd">0</b></div>
+        <div class="kpi k4"><span>🎁 חסכתי בהנחות</span><b id="kSave">0</b></div>
       </div>
       <details class="sub"><summary>🔎 סינון לפי תאריכים, מוצר או קטגוריה</summary>
       <div class="row">
@@ -340,6 +338,10 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
       <h2>🔄 מחירי הרשתות</h2>
       <p id="pdbInfo" style="margin:0 0 10px"></p>
       <button class="btn green" id="pdbBtn" style="width:100%;font-size:17px">🔄 עדכן מחירים</button>
+    </div>
+    <div class="card hide" id="syncCard" style="border:3px solid #8338ec">
+      <h2>👨‍👩‍👧 סנכרון עם המשפחה</h2>
+      <div id="syncBody"></div>
     </div>
     <div class="card hide" id="keyCard" style="border:3px solid #3a86ff">
       <h2>🔑 מפתח לניתוח קבלות</h2>
@@ -415,26 +417,107 @@ function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.r
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({receipts:RECS}))}catch(e){}}
 async function putRec(r){
   if(db){try{await db.doc("receipts/"+r.id).set(JSON.parse(JSON.stringify(r)))}catch(e){toast(e.code==="quota_exceeded"?"⚠️ אין מקום לעוד קבלות":"⚠️ השמירה נכשלה – נסה שוב");throw e}}
-  else{RECS=RECS.filter(x=>x.id!==r.id).concat(r);saveLocal();renderAll()}
+  else{RECS=RECS.filter(x=>x.id!==r.id).concat(r);saveLocal();syncQueue("r:"+r.id,r);renderAll()}
 }
 async function delRecDb(id){
   if(db){try{await db.doc("receipts/"+id).delete()}catch(e){toast("⚠️ המחיקה נכשלה")}}
-  else{RECS=RECS.filter(x=>x.id!==id);saveLocal();renderAll()}
+  else{RECS=RECS.filter(x=>x.id!==id);saveLocal();syncQueue("r:"+id,null,true);renderAll()}
 }
 function setStatus(t){$("#syncStatus").textContent=t}
 /* הגדרות ורשימת קניות */
 let CFG={budget:0,alertPct:5,returns:[]},LIST=[],assets=null;
 try{const c=JSON.parse(localStorage.getItem(KEY+"_cfg"));if(c)CFG={...CFG,...c};const l=JSON.parse(localStorage.getItem(KEY+"_list"));if(Array.isArray(l))LIST=l}catch(e){}
 let cfgBusy=Promise.resolve(),listBusy=Promise.resolve();
-function putCfg(){try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}
+function putCfg(){try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}syncQueue("cfg",cfgShared());
   if(db){const data=JSON.parse(JSON.stringify(CFG));cfgBusy=cfgBusy.then(()=>db.doc("config/main").set(data)).catch(()=>toast("⚠️ השמירה נכשלה"))}renderAll()}
-function putList(){try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}catch(e){}
+function putList(){try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}catch(e){}syncQueue("list",LIST);
   if(db){const data={items:JSON.parse(JSON.stringify(LIST))};listBusy=listBusy.then(()=>db.doc("config/list").set(data)).catch(()=>toast("⚠️ השמירה נכשלה"))}renderList()}
+/* ---------- סנכרון משפחתי דרך גוגל שיטס ---------- */
+const GS_CODE="// סנכרון \"הקניות שלי\" – להדביק ב-Apps Script של גיליון גוגל ולפרוס כאפליקציית אינטרנט\nconst SH='data';\nfunction sheet_(){const ss=SpreadsheetApp.getActive();return ss.getSheetByName(SH)||ss.insertSheet(SH)}\nfunction out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}\nfunction auth_(k){const p=PropertiesService.getScriptProperties();let s=p.getProperty('KEY');\n  if(!s&&k&&String(k).length>=16){p.setProperty('KEY',String(k));s=String(k)}return !!s&&k===s}\nfunction doGet(e){const k=e.parameter.k;if(!auth_(k))return out_({err:'key'});\n  const since=+e.parameter.since||0,sh=sheet_(),now=Date.now(),rows=[];\n  if(sh.getLastRow()){sh.getDataRange().getValues().forEach(r=>{if(!r[0]||+r[1]<=since)return;\n    rows.push({id:String(r[0]),ts:+r[1],del:!!r[2],json:r.slice(3).map(c=>String(c).slice(1)).join('')})})}\n  return out_({ok:1,now:now,rows:rows})}\nfunction doPost(e){const b=JSON.parse(e.postData.contents);if(!auth_(b.k))return out_({err:'key'});\n  const lock=LockService.getScriptLock();lock.waitLock(25000);\n  try{const sh=sheet_(),n=sh.getLastRow(),idx={};\n    if(n)sh.getRange(1,1,n,1).getValues().forEach((r,i)=>{idx[r[0]]=i+1});\n    let ts=Date.now();\n    (b.puts||[]).forEach(p=>{const j=p.del?'':String(p.json||''),parts=[];for(let i=0;i<j.length;i+=40000)parts.push('~'+j.slice(i,i+40000));\n      const row=[String(p.id),ts,p.del?1:''].concat(parts);let r=idx[p.id];if(!r){r=sh.getLastRow()+1;idx[p.id]=r}\n      const w=Math.max(sh.getLastColumn(),row.length);sh.getRange(r,1,1,w).clearContent();\n      const rg=sh.getRange(r,1,1,row.length);rg.setNumberFormat('@');rg.setValues([row]);ts++});\n    return out_({ok:1,now:ts})}finally{lock.releaseLock()}}\n";
+const SYK=KEY+"_sync",PERSONAL=["shopAt","shopCity"];let SYNC=null;try{SYNC=JSON.parse(localStorage.getItem(SYK))}catch(e){}
+let syncSince=+(localStorage.getItem(SYK+"_since")||0),syncPend={},syncQ={},syncT=0,syncBusy=false,syncOk=0,syncErr="";
+function syncOn(){return !db&&!!(SYNC&&SYNC.u&&SYNC.k)}
+function cfgShared(){const c=JSON.parse(JSON.stringify(CFG));PERSONAL.forEach(k=>delete c[k]);return c}
+function syncQueue(id,obj,del){if(!syncOn())return;syncQ[id]={id,del:!!del,json:del?"":JSON.stringify(obj)};syncPend[id]=1;clearTimeout(syncT);syncT=setTimeout(syncPush,700)}
+async function syncFetch(url,opt){const r=await fetch(url,opt);const j=await r.json();if(j.err)throw new Error(j.err==="key"?"הקוד לא מתאים לגיליון":j.err);return j}
+async function syncPush(){if(!syncOn())return;const puts=Object.values(syncQ);if(!puts.length)return;syncQ={};
+  try{await syncFetch(SYNC.u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:SYNC.k,puts})});
+    puts.forEach(p=>{if(!syncQ[p.id])delete syncPend[p.id]});syncState("")}
+  catch(e){puts.forEach(p=>{if(!syncQ[p.id])syncQ[p.id]=p});syncState(e.message||"אין חיבור");clearTimeout(syncT);syncT=setTimeout(syncPush,15000)}}
+function syncApply(rows){let ch=false,ls=false;
+  for(const row of rows){if(syncPend[row.id])continue;
+    try{if(row.id.startsWith("r:")){const id=row.id.slice(2),old=RECS.find(x=>x.id===id);
+        if(row.del){if(old){RECS=RECS.filter(x=>x.id!==id);ch=true}}
+        else if(!old||JSON.stringify(old)!==row.json){RECS=RECS.filter(x=>x.id!==id).concat(JSON.parse(row.json));ch=true}}
+      else if(row.id==="cfg"&&!row.del){const c=JSON.parse(row.json);PERSONAL.forEach(k=>{if(CFG[k]!=null)c[k]=CFG[k]});
+        if(JSON.stringify({...CFG,...c})!==JSON.stringify(CFG)){CFG={...CFG,...c};try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}ch=true}}
+      else if(row.id==="list"&&!row.del&&row.json!==JSON.stringify(LIST)){LIST=JSON.parse(row.json);try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}catch(e){}ls=true}}catch(e){}}
+  if(ch){saveLocal();renderAll()}else if(ls)renderList();return ch||ls}
+async function syncPull(full){if(!syncOn()||syncBusy)return;syncBusy=true;
+  try{const j=await syncFetch(SYNC.u+(SYNC.u.includes("?")?"&":"?")+"k="+encodeURIComponent(SYNC.k)+"&since="+(full?0:Math.max(0,syncSince-15000)));
+    const changed=syncApply(j.rows||[]);syncSince=j.now;try{localStorage.setItem(SYK+"_since",syncSince)}catch(e){}syncState("");
+    if(changed&&!full)toast("🔄 התקבל עדכון מהמשפחה");return j}
+  catch(e){syncState(e.message||"אין חיבור");throw e}finally{syncBusy=false}}
+function syncState(err){syncErr=err;if(!err)syncOk=Date.now();if(syncOn())setStatus(err?"⚠️ הסנכרון לא עובד כרגע":"👨‍👩‍👧 מסונכרן עם המשפחה");renderSync()}
+async function syncConnect(u,k,isNew){const prev=SYNC;SYNC={u,k};syncSince=0;
+  try{const j=await syncPull(true),have=new Set((j.rows||[]).map(r=>r.id));
+    try{localStorage.setItem(SYK,JSON.stringify(SYNC))}catch(e){}
+    RECS.forEach(r=>{if(!have.has("r:"+r.id))syncQueue("r:"+r.id,r)});
+    if(!have.has("list")&&(isNew||LIST.length))syncQueue("list",LIST);if(!have.has("cfg"))syncQueue("cfg",cfgShared());
+    await syncPush();closeModal();renderAll();toast(isNew?"✅ הסנכרון הוקם! עכשיו שלח הזמנה":"✅ מחובר! הנתונים של המשפחה כאן");return true}
+  catch(e){SYNC=prev;renderSync();toast("⚠️ לא הצלחתי להתחבר: "+(e.message||"בדוק את הכתובת"));return false}}
+function syncInvite(){const c=btoa(JSON.stringify({u:SYNC.u,k:SYNC.k})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const link=location.origin+location.pathname+"#join="+c;
+  return `🛒 הזמנה לאפליקציה "הקניות שלי" – רשימת קניות וקבלות משותפות\n\n1️⃣ לחצי על הקישור:\n${link}\n\n2️⃣ אם האפליקציה כבר על מסך הבית שלך: העתיקי את כל ההודעה הזאת, פתחי את האפליקציה ← ⚙️ הגדרות ← "📩 קיבלתי הזמנה" ← הדבק.`}
+function parseJoin(t){const m=String(t||"").match(/join=([A-Za-z0-9_-]+)/);if(!m)return null;
+  try{let b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";const o=JSON.parse(atob(b));return o.u&&o.k?o:null}catch(e){return null}}
+function renderSync(){const card=$("#syncCard");if(!card)return;card.classList.toggle("hide",!!db||mode==="db");const B=$("#syncBody");
+  if(syncOn()){const ago=syncOk?Math.max(0,Math.round((Date.now()-syncOk)/1000)):null;
+    B.innerHTML=`<p style="margin:0 0 10px;font-size:17px;font-weight:700">${syncErr?"⚠️ "+esc(syncErr):"✅ מחובר – הנתונים משותפים"}</p>
+      <p style="margin:0 0 12px;font-size:14px;color:var(--muted)">${ago!=null?`עודכן ${ago<60?"עכשיו":"לפני "+Math.round(ago/60)+" דק׳"} · `:""}רשימת הקניות, הקבלות, הדוחות והתקציב משותפים. הרשת והעיר שבהן כל אחד קונה – אישיות.</p>
+      <button class="btn wa" id="syInv" style="width:100%;font-size:17px">📲 שלח הזמנה בווטסאפ</button>
+      <div class="row" style="margin-top:8px;gap:8px"><button class="btn" id="syNow">🔄 סנכרן עכשיו</button><button class="btn gray" id="syOff">🔌 נתק</button></div>`;
+    $("#syInv").onclick=()=>{const t=syncInvite();if(navigator.share)navigator.share({text:t}).catch(()=>{});else open("https://wa.me/?text="+encodeURIComponent(t),"_blank")};
+    $("#syNow").onclick=async()=>{try{await syncPush();await syncPull();toast("✅ מסונכרן")}catch(e){}};
+    $("#syOff").onclick=async()=>{if(!(await ask("לנתק את המכשיר הזה מהסנכרון? הנתונים יישארו בטלפון, אבל לא יתעדכנו יותר.","🔌 נתק")))return;SYNC=null;try{localStorage.removeItem(SYK);localStorage.removeItem(SYK+"_since")}catch(e){}setStatus("💾 הנתונים נשמרים במכשיר הזה");renderSync()};
+  }else{B.innerHTML=`<p style="margin:0 0 12px;font-size:15px">רוצה שבן/בת הזוג יראו את אותה רשימת קניות ואותן קבלות? מחברים פעם אחת – ומשם הכול מתעדכן לבד בשני הטלפונים.</p>
+      <button class="btn" id="syJoin" style="width:100%;font-size:17px;background:#8338ec">📩 קיבלתי הזמנה – הדבק אותה</button>
+      <button class="btn gray" id="syNew" style="width:100%;margin-top:8px">🆕 אני מקים סנכרון חדש</button>`;
+    $("#syJoin").onclick=joinModal;$("#syNew").onclick=setupModal}}
+function joinModal(pre){openModal(`<h2 style="margin-top:0">📩 הצטרפות לנתונים של המשפחה</h2>
+  <p style="margin-top:0">הדבק כאן את הודעת ההזמנה שקיבלת בווטסאפ:</p>
+  <textarea id="jTxt" rows="4" style="font-size:14px;direction:ltr">${esc(typeof pre==="string"?pre:"")}</textarea>
+  <button class="btn orange" id="jPaste" style="width:100%;margin-top:8px">📋 הדבק מהזיכרון</button>
+  <button class="btn green" id="jGo" style="width:100%;margin-top:8px;font-size:17px">✅ התחבר</button>
+  <button class="btn gray" data-close style="width:100%;margin-top:8px">ביטול</button>`);
+  $("#jPaste").onclick=async()=>{try{$("#jTxt").value=await navigator.clipboard.readText()}catch(e){toast("לחץ לחיצה ארוכה בתיבה ← הדבק")}};
+  $("#jGo").onclick=async()=>{const o=parseJoin($("#jTxt").value);if(!o)return toast("⚠️ לא מצאתי הזמנה בטקסט");$("#jGo").disabled=true;$("#jGo").innerHTML='<span class="spin"></span> מתחבר…';
+    if(!(await syncConnect(o.u,o.k,false))){$("#jGo").disabled=false;$("#jGo").textContent="✅ התחבר"}}}
+function setupModal(){openModal(`<h2 style="margin-top:0">🆕 הקמת סנכרון (פעם אחת, כ־5 דקות)</h2>
+  <ol style="padding-inline-start:20px;line-height:1.7;margin:0">
+  <li><button class="btn orange small" id="gsCopy">📋 העתק את הקוד</button></li>
+  <li>פתח גיליון חדש: <a href="https://sheets.new" target="_blank" rel="noopener"><b>sheets.new</b></a> (עדיף במחשב). תן לו שם: <b>הקניות שלי – סנכרון</b></li>
+  <li>בתפריט: <b>תוספים / הרחבות ← Apps Script</b>. מחק את מה שכתוב, הדבק את הקוד ולחץ 💾 שמירה.</li>
+  <li>למעלה: <b>פריסה ← פריסה חדשה</b> ← ⚙️ סוג: <b>אפליקציית אינטרנט</b>.<br>הפעלה בתור: <b>אני</b> · מי יכול לגשת: <b>כל אחד</b> ← <b>פריסה</b> ← אשר את ההרשאות.</li>
+  <li>העתק את <b>כתובת אפליקציית האינטרנט</b> (מסתיימת ב־/exec) והדבק כאן:</li></ol>
+  <input id="gsUrl" placeholder="https://script.google.com/macros/s/.../exec" style="direction:ltr;margin-top:8px">
+  <button class="btn green" id="gsGo" style="width:100%;margin-top:10px;font-size:17px">🔗 התחבר והעלה את הנתונים שלי</button>
+  <button class="btn gray" data-close style="width:100%;margin-top:8px">ביטול</button>`);
+  $("#gsCopy").onclick=async()=>{try{await navigator.clipboard.writeText(GS_CODE);toast("✅ הקוד הועתק")}catch(e){openModal(`<h2 style="margin-top:0">📋 הקוד</h2><p>סמן הכול והעתק:</p><textarea rows="12" style="direction:ltr;font-size:12px" readonly>${esc(GS_CODE)}</textarea><button class="btn" data-close style="width:100%;margin-top:8px">סגור</button>`)}};
+  $("#gsGo").onclick=async()=>{const u=$("#gsUrl").value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(u))return toast("⚠️ הכתובת צריכה להתחיל ב־script.google.com ולהסתיים ב־/exec");
+    const k=[...crypto.getRandomValues(new Uint8Array(18))].map(b=>b.toString(16).padStart(2,"0")).join("");
+    $("#gsGo").disabled=true;$("#gsGo").innerHTML='<span class="spin"></span> מתחבר…';if(!(await syncConnect(u,k,true))){$("#gsGo").disabled=false;$("#gsGo").textContent="🔗 התחבר והעלה את הנתונים שלי"}}}
+setInterval(()=>{if(syncOn()&&document.visibilityState==="visible")syncPull().catch(()=>{})},10000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&syncOn()){syncPush();syncPull().catch(()=>{})}});
+function syncStart(){renderSync();if(syncOn()){setStatus("👨‍👩‍👧 מסתנכרן…");syncPull().catch(()=>{})}
+  const h=location.hash,o=parseJoin(h);if(o){history.replaceState(null,"",location.pathname+location.search);
+    if(syncOn()&&SYNC.u===o.u&&SYNC.k===o.k)return toast("✅ כבר מחובר לנתונים של המשפחה");
+    joinModal("join="+h.match(/join=([A-Za-z0-9_-]+)/)[1])}}
 async function initStore(){
-  if(!inClaude){mode="local";RECS=loadLocal();setStatus("💾 הנתונים נשמרים במכשיר הזה");$("#storeNote").textContent="הנתונים נשמרים בדפדפן של המכשיר הזה בלבד – שמור גיבוי מדי פעם.";renderAll();return}
+  if(!inClaude){mode="local";RECS=loadLocal();setStatus("💾 הנתונים נשמרים במכשיר הזה");$("#storeNote").textContent="הנתונים נשמרים בדפדפן של המכשיר הזה בלבד – שמור גיבוי מדי פעם.";renderAll();syncStart();return}
   RECS=loadLocal();renderAll();
   db=await use("db");
-  if(!db){mode="local";setStatus("💾 הנתונים נשמרים במכשיר הזה");$("#storeNote").textContent="הנתונים נשמרים במכשיר הזה בלבד.";return}
+  if(!db){mode="local";setStatus("💾 הנתונים נשמרים במכשיר הזה");$("#storeNote").textContent="הנתונים נשמרים במכשיר הזה בלבד.";syncStart();return}
   mode="db";$("#storeNote").textContent="☁️ הנתונים שמורים בחשבון Claude שלך ומסונכרנים בין הטלפון למחשב.";
   let timer=setTimeout(()=>setStatus("⏳ החיבור איטי – הנתונים אולי לא מעודכנים"),10000);
   db.collection("receipts").onSnapshot(s=>{
@@ -518,52 +601,6 @@ function renderReport(){
 }
 $("#repTbl").addEventListener("click",e=>{const tr=e.target.closest("tr[data-bc]");if(tr)showProduct(tr.dataset.bc)});
 
-/* ---------- פירוט הכרטיסים הגדולים בדוחות ---------- */
-let KPI_LAST=null;
-const kHead=(t,sub)=>`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${t}</h2><button class="btn gray small" data-close>✖</button></div><p style="color:var(--muted);margin:4px 0 10px;font-size:14px">${sub}</p>`;
-function kBars(obj,colorOf){const E=Object.entries(obj).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...E.map(e=>e[1]));
-  return E.map(([n,v])=>`<div class="bar"><div class="n">${esc(n)}</div><div class="t"><div class="f" style="width:${v/mx*100}%;background:${colorOf(n)}"></div></div><div class="v">${money(v)}</div></div>`).join("")}
-function kRecs(L){const m={};L.forEach(l=>{const r=m[l.rid]||(m[l.rid]={rid:l.rid,date:l.date,store:l.store,n:0,net:0,disc:0});r.n++;r.net+=lineNet(l);r.disc+=+(l.disc||0)});
-  return Object.values(m).sort((a,b)=>b.date.localeCompare(a.date))}
-const kLines=L=>`<table class="tbl click"><thead><tr><th>תאריך</th><th>מוצר</th><th>שילמתי</th></tr></thead><tbody>${L.slice().sort((a,b)=>b.date.localeCompare(a.date)||lineNet(b)-lineNet(a)).map(l=>`<tr data-kbc="${esc(l.bc)}"><td><b>${fmtD(l.date)}</b><br><span class="bc">${esc(l.store)}</span></td><td><b>${esc(l.name)}</b><br><span class="bc">${qtyTxt(l)} × ${money(l.price)}</span></td><td><b>${money(lineNet(l))}</b>${+l.disc>0.004?`<br><span class="down" style="font-size:12px">חסכתי ${money(l.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table>`;
-function showKpi(k){
-  const L=filtered(),range=`${fmtD($("#fFrom").value)} עד ${fmtD($("#fTo").value)}`;KPI_LAST=k;
-  if(!L.length){openModal(kHead("📊 פירוט",range)+'<div class="empty">אין קניות בטווח הזה 🤷‍♂️</div>');return}
-  const net=L.reduce((s,l)=>s+lineNet(l),0),disc=L.reduce((s,l)=>s+(+l.disc||0),0),R=kRecs(L),G=groupByProduct(L);
-  const COLORS=["#8338ec","#3a86ff","#ff5d8f","#14a89b","#e8890c","#e64578","#06d6a0"];
-  let h="";
-  if(k==="total"){
-    const cm={},sm={};L.forEach(l=>{cm[l.cat]=(cm[l.cat]||0)+lineNet(l);sm[l.store||"לא ידוע"]=(sm[l.store||"לא ידוע"]||0)+lineNet(l)});
-    const stores=Object.keys(sm);
-    h=kHead("💰 סה״כ הוצאה",range)+`<div class="kpis" style="margin-top:0"><div class="kpi k1"><span>שילמתי</span><b>${money(net)}</b></div><div class="kpi k2"><span>ממוצע לקנייה</span><b>${money(net/R.length)}</b></div><div class="kpi k4"><span>בלי ההנחות היה</span><b>${money(net+disc)}</b></div></div>
-      <h3>🎨 לפי קטגוריה</h3>${kBars(cm,c=>CATS[c]||"#999")}
-      <h3>🏪 לפי חנות</h3>${kBars(sm,n=>COLORS[stores.indexOf(n)%COLORS.length])}
-      <h3>🏆 10 המוצרים שעלו לי הכי הרבה</h3><table class="tbl click"><tbody>${G.sort((a,b)=>b.net-a.net).slice(0,10).map((g,i)=>`<tr data-kbc="${esc(g.bc)}"><td>${["🥇","🥈","🥉"][i]||i+1+"."}</td><td><b>${esc(g.name)}</b><br>${chip(g.cat)}</td><td><b>${money(g.net)}</b><br><span class="bc">${(g.net/net*100).toFixed(0)}% מהכל</span></td></tr>`).join("")}</tbody></table>
-      <h3>🗓️ כל הפריטים – על מה ומתי</h3>${kLines(L)}<p class="tot">סה״כ: ${money(net)}</p>`;
-  }else if(k==="rec"){
-    h=kHead(`🧾 ${R.length} קניות`,range+" · לחץ על כותרת קנייה לקבלה המלאה")+R.map(r=>{const RL=L.filter(l=>l.rid===r.rid);return `<div class="card" style="border:2px solid var(--line);box-shadow:none;padding:10px;margin:10px 0">
-      <div class="row" data-krid="${esc(r.rid)}" style="justify-content:space-between;align-items:center;cursor:pointer"><div><b style="font-size:17px">🧾 ${fmtD(r.date)}</b> · ${esc(r.store)}<br><span class="bc">${r.n} פריטים${r.disc?` · חסכתי ${money(r.disc)}`:""}</span></div><b style="font-size:18px">${money(r.net)}</b></div>
-      <table class="tbl click" style="margin-top:6px"><tbody>${RL.map(l=>`<tr data-kbc="${esc(l.bc)}"><td><b>${esc(l.name)}</b><br><span class="bc">${qtyTxt(l)} × ${money(l.price)}</span></td><td><b>${money(lineNet(l))}</b>${+l.disc>0.004?`<br><span class="down" style="font-size:12px">חסכתי ${money(l.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table></div>`}).join("")+`
-      <p class="tot">סה״כ: ${money(net)}</p>`;
-  }else if(k==="prod"){
-    G.sort((a,b)=>b.net-a.net);
-    h=kHead(`📦 ${G.length} מוצרים שונים`,range+" · לחץ על מוצר לגרף מחירים")+`<table class="tbl click"><thead><tr><th>מוצר</th><th>פעמים</th><th>כמות</th><th>סה״כ</th></tr></thead><tbody>${G.map(g=>`<tr data-kbc="${esc(g.bc)}"><td><b>${esc(g.name)}</b><br>${chip(g.cat)}<br><span class="bc">🗓️ ${[...g.dates].sort().reverse().map(d=>fmtD(d).slice(0,5)).join(" · ")}</span></td><td>${g.times}</td><td>${g.unit==="ק״ג"?r2(g.qty).toFixed(3)+" ק״ג":r2(g.qty)}</td><td><b>${money(g.net)}</b><br><span class="bc">${money(g.last)} ליח׳</span></td></tr>`).join("")}</tbody></table>`;
-  }else{
-    const D=G.filter(g=>g.disc>0.004),DL=L.filter(l=>+l.disc>0.004).sort((a,b)=>b.date.localeCompare(a.date)||b.disc-a.disc);
-    h=kHead("🎁 חסכתי בהנחות",range)+`<div class="kpis" style="margin-top:0"><div class="kpi k4"><span>חסכתי</span><b>${money(disc)}</b></div><div class="kpi k3"><span>מוצרים בהנחה</span><b>${D.length}</b></div><div class="kpi k2"><span>מתוך כל הקנייה</span><b>${net+disc?(disc/(net+disc)*100).toFixed(1):0}%</b></div></div>`+
-      (DL.length?`<h3>🏷️ על מה ומתי חסכתי</h3><table class="tbl click"><thead><tr><th>תאריך</th><th>מוצר</th><th>שילמתי</th><th>חסכתי</th></tr></thead><tbody>${DL.map(l=>`<tr data-kbc="${esc(l.bc)}"><td><b>${fmtD(l.date)}</b><br><span class="bc">${esc(l.store)}</span></td><td><b>${esc(l.name)}</b><br><span class="bc">${qtyTxt(l)} · מחיר מלא ${money(lineTotal(l))}</span></td><td>${money(lineNet(l))}</td><td class="down"><b>${money(l.disc)}</b></td></tr>`).join("")}</tbody></table><p class="tot">סה״כ חסכתי: ${money(disc)}</p>`:'<div class="empty">לא היו הנחות בטווח הזה</div>');
-  }
-  openModal(h);
-}
-$$(".kpi[data-k]").forEach(el=>el.addEventListener("click",()=>showKpi(el.dataset.k)));
-$("#modalBox").addEventListener("click",e=>{
-  const b=e.target.closest("[data-kbc]"),r=e.target.closest("[data-krid]"),bk=e.target.closest("[data-kback]");
-  if(bk){showKpi(KPI_LAST);return}
-  if(!b&&!r)return;
-  if(b)showProduct(b.dataset.kbc);else showReceipt(r.dataset.krid);
-  $("#modalBox").insertAdjacentHTML("afterbegin",'<button class="btn gray small kback" data-kback>→ חזרה לרשימה</button>');$("#modalBox").scrollTop=0;
-});
-
 /* ---------- מוצרים ---------- */
 function renderProducts(){
   const q=$("#pText").value.trim().toLowerCase(),s=$("#pSort").value;
@@ -591,12 +628,6 @@ function showProduct(bc){
 }
 
 /* ---------- קבלות ---------- */
-function showReceipt(id){const r=RECS.find(x=>x.id===id);if(!r)return;openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🧾 ${fmtD(r.date)} – ${esc(r.store)}</h2><button class="btn gray small" data-close>✖</button></div>
-    <table class="tbl" style="margin-top:10px"><thead><tr><th>מוצר</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>${r.lines.map(l=>`<tr><td>${esc(l.name)}<br><span class="bc">${esc(l.bc)}</span></td><td>${qtyTxt(l)}</td><td>${money(l.price)}</td><td>${money(lineNet(l))}${l.disc?`<br><span class="down" style="font-size:12px">הנחה ${money(l.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table>
-    <p class="tot">סה״כ: ${money(r.lines.reduce((s,l)=>s+lineNet(l),0))}</p>
-    ${receiptCompare(r)}
-    ${(r.photos||[]).length?`<h3>📷 תמונות הקבלה</h3><div class="thumbs" style="justify-content:flex-start">${r.photos.filter(id=>/^[A-Za-z0-9_-]+$/.test(id)).map(id=>`<a href="/_blob/${id}" target="_blank" rel="noopener"><img src="/_blob/${id}" alt="תמונת קבלה" style="width:90px;height:120px;border-color:var(--line)"></a>`).join("")}</div>`:""}`)}
-
 function renderReceipts(){
   const R=RECS.slice().sort((a,b)=>b.date.localeCompare(a.date));
   $("#recList").innerHTML=R.map(r=>{const net=r.lines.reduce((s,l)=>s+lineNet(l),0);
@@ -606,7 +637,11 @@ function renderReceipts(){
 }
 $("#recList").addEventListener("click",async e=>{
   const v=e.target.closest("[data-view]"),d=e.target.closest("[data-del]");
-  if(v)showReceipt(v.dataset.view);
+  if(v){const r=RECS.find(x=>x.id===v.dataset.view);openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🧾 ${fmtD(r.date)} – ${esc(r.store)}</h2><button class="btn gray small" data-close>✖</button></div>
+    <table class="tbl" style="margin-top:10px"><thead><tr><th>מוצר</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>${r.lines.map(l=>`<tr><td>${esc(l.name)}<br><span class="bc">${esc(l.bc)}</span></td><td>${qtyTxt(l)}</td><td>${money(l.price)}</td><td>${money(lineNet(l))}${l.disc?`<br><span class="down" style="font-size:12px">הנחה ${money(l.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table>
+    <p class="tot">סה״כ: ${money(r.lines.reduce((s,l)=>s+lineNet(l),0))}</p>
+    ${receiptCompare(r)}
+    ${(r.photos||[]).length?`<h3>📷 תמונות הקבלה</h3><div class="thumbs" style="justify-content:flex-start">${r.photos.filter(id=>/^[A-Za-z0-9_-]+$/.test(id)).map(id=>`<a href="/_blob/${id}" target="_blank" rel="noopener"><img src="/_blob/${id}" alt="תמונת קבלה" style="width:90px;height:120px;border-color:var(--line)"></a>`).join("")}</div>`:""}`)}
   if(d&&await ask("למחוק את הקבלה הזאת?","🗑️ מחק")){await delRecDb(d.dataset.del);toast("הקבלה נמחקה")}
 });
 
@@ -1541,13 +1576,13 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261217-210939";
+const APP_VER="20261217-222214";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
     if(!j.v||j.v===APP_VER)return;
     let tried="";try{tried=sessionStorage.getItem("kniyot_upd")||""}catch(e){}
-    if(tried===j.v){const b=$("#updBar");if(b)return;const d=document.createElement("div");d.id="updBar";d.className="toast";d.style.cursor="pointer";d.textContent="🆕 יש גרסה חדשה – לחץ כאן לעדכון";d.onclick=async()=>{d.textContent="⏳ מעדכן…";try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}try{sessionStorage.removeItem("kniyot_upd")}catch(e){}location.replace(location.pathname+"?v="+j.v+"&r="+Date.now())};document.body.appendChild(d);return}
+    if(tried===j.v){const b=$("#updBar");if(b)return;const d=document.createElement("div");d.id="updBar";d.className="toast";d.style.cursor="pointer";d.textContent="🆕 יש גרסה חדשה – לחץ כאן לעדכון";d.onclick=()=>location.replace(location.pathname+"?v="+j.v+"&r="+Date.now());document.body.appendChild(d);return}
     try{sessionStorage.setItem("kniyot_upd",j.v)}catch(e){}
     location.replace(location.pathname+"?v="+encodeURIComponent(j.v));
   }catch(e){}
