@@ -371,7 +371,13 @@ def main():
             continue
         try:
             try:
-                res = fetch()
+                try:
+                    res = fetch()
+                except Exception as e1:  # תקלת רשת רגעית – ניסיון נוסף אחרי הפסקה
+                    print(f"retry {name}: {e1}")
+                    import time
+                    time.sleep(20)
+                    res = fetch()
             except Exception as e:
                 if not fallback:
                     raise
@@ -388,6 +394,12 @@ def main():
             print(f"ERR {name}: {e}")
     if len(data) < 2:
         sys.exit("too few chains downloaded – keeping the old products.json")
+    try:
+        prev = len(json.load(open("products.json", encoding="utf-8")).get("chains", []))
+    except Exception:
+        prev = 0
+    if prev and not only and len(data) < prev - 1:
+        sys.exit(f"only {len(data)} of {prev} chains downloaded – keeping the old products.json (try again later)")
     allbc = set().union(*(d.keys() for _, d in data))
     items = {}
     for bc in allbc:
