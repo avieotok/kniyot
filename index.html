@@ -1560,16 +1560,22 @@ const IL_CITIES=["ירושלים", "תל אביב-יפו", "חיפה", "ראשו
 
 /* ---------- עיר לפי GPS ---------- */
 let gpsDone=0,gpsBusy=false;
-async function revGeo(la,lo){let c="";
-  try{const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=he`)).json();c=j.city||j.locality||""}catch(e){}
-  if(!c||/[a-z]/i.test(c))try{const j=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}&accept-language=he&zoom=12`)).json();const a=j.address||{};c=a.city||a.town||a.village||a.municipality||c}catch(e){}
-  return c}
+const CITY_ALIAS={"סלפית":"אריאל","סלפיית":"אריאל","Salfit":"אריאל"};
+const ilCity=c=>{if(!c)return null;c=CITY_ALIAS[String(c).trim()]||String(c).trim();const cn=cityN(c);if(!cn)return null;
+  return IL_CITIES.find(x=>cityN(x)===cn)||IL_CITIES.find(x=>cn.length>2&&(cityN(x).startsWith(cn)||cn.startsWith(cityN(x))))||null};
+async function revGeo(la,lo){const cand=[];
+  try{const j=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}&accept-language=he&zoom=14`)).json();const a=j.address||{};
+    cand.push(a.town,a.city,a.village,a.municipality,a.suburb,a.county)}catch(e){}
+  try{const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=he`)).json();
+    cand.push(j.locality,j.city);const li=j.localityInfo||{};[...(li.administrative||[]),...(li.informative||[])].sort((a,b)=>(b.adminLevel||b.order||0)-(a.adminLevel||a.order||0)).forEach(x=>cand.push(x.name))}catch(e){}
+  const C=cand.filter(Boolean);for(const c of C){const m=ilCity(c);if(m)return m}
+  const raw=C.find(c=>!/[a-z]/i.test(c))||C[0]||"";return CITY_ALIAS[raw]||raw}
 function gpsCity(manual){if(gpsBusy)return;if(!navigator.geolocation){if(manual)toast("⚠️ אין GPS במכשיר הזה");return}
   gpsBusy=true;const b=$("#gpsBtn");if(manual&&b)b.innerHTML='<span class="spin"></span>';
   const done=()=>{gpsBusy=false;if(b)b.textContent="🎯"};
   navigator.geolocation.getCurrentPosition(async pos=>{const c=await revGeo(pos.coords.latitude.toFixed(4),pos.coords.longitude.toFixed(4));done();
       if(!c){if(manual)toast("⚠️ לא הצלחתי לזהות את העיר");return}
-      const cn=cityN(c),m=IL_CITIES.find(x=>cityN(x)===cn)||IL_CITIES.find(x=>cityN(x).startsWith(cn)||cn.startsWith(cityN(x)))||c;
+      const m=ilCity(c)||c;
       gpsDone=Date.now();
       document.body.click();if(m!==CFG.shopCity){CFG.shopCity=m;$("#shopCity").value=m;putCfg();toast("📍 אתה נמצא ב"+m)}else if(manual)toast("📍 אתה נמצא ב"+m)},
     err=>{done();if(manual)toast(err.code===1?"⚠️ צריך לאשר לאפליקציה גישה למיקום (הגדרות הטלפון ← פרטיות ← שירותי מיקום)":"⚠️ לא הצלחתי לאתר מיקום – נסה שוב")},
@@ -1711,7 +1717,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-050423";
+const APP_VER="20261218-050854";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
