@@ -439,7 +439,8 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
       <div style="margin-top:10px;background:var(--soft);border-radius:14px;padding:10px">
         <b style="font-size:15px">➕ ללמד שם חדש</b>
         <label style="display:block;margin-top:6px">כשאני אומר…<input id="alPh" placeholder='למשל: הקפה של אשתי'></label>
-        <div class="acwrap" style="margin-top:6px"><label style="display:block">…אני מתכוון ל:<input id="alPr" placeholder="חפש מוצר…" autocomplete="off"></label></div>
+        <div class="addrow" style="margin-top:6px"><label>…אני מתכוון ל:<input id="alPr" placeholder="חפש או סרוק מוצר…" autocomplete="off"></label>
+          <button class="cbtn c-scan" id="alScan" type="button" aria-label="סרוק ברקוד"><i>📷</i>סרוק</button></div>
         <button class="btn green" id="alSave" style="width:100%;margin-top:8px">💾 שמור</button>
       </div>
     </details>
@@ -2127,7 +2128,10 @@ function renderAliases(){const el=$("#aliasList");if(!el)return;const A=aliases(
   const c=$("#aliasCard summary h2");if(c)c.textContent=`🧠 שמות שלימדתי את האפליקציה${ks.length?" ("+ks.length+")":""}`}
 $("#aliasList").addEventListener("click",async e=>{const b=e.target.closest("[data-aldel]");if(!b)return;const a=aliases()[b.dataset.aldel];
   if(a&&await ask(`לשכוח ש"${a.p}" = ${a.name}?`,"🗑️ שכח")){aliasDel(b.dataset.aldel);renderAliases()}});
-attachAC($("#alPr"),(x,inp)=>{inp.value=x.name;AL_SEL=x});$("#alPr").addEventListener("input",()=>{AL_SEL=null});
+attachAC($("#alPr"),(x,inp)=>{inp.value=x.name;AL_SEL=x});
+$("#alScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);
+  if(f){$("#alPr").value=f.name;const d=pdbGet(f.bc);AL_SEL={name:f.name,bc:f.bc,price:d&&d.min?d.min.p:0,kg:!!(d&&d.w)};toast("📷 "+f.name);if(!$("#alPh").value.trim())$("#alPh").focus()}
+  else{AL_SEL=null;toast("😕 הברקוד "+code+" לא במאגר – כתוב את שם המוצר")}}));$("#alPr").addEventListener("input",()=>{AL_SEL=null});
 $("#alSave").addEventListener("click",()=>{const ph=$("#alPh").value.trim();if(!ph)return toast("כתוב את השם שאתה אומר");
   const pr=AL_SEL&&AL_SEL.name===$("#alPr").value?AL_SEL:($("#alPr").value.trim()?{name:$("#alPr").value.trim(),bc:""}:null);if(!pr)return toast("בחר את המוצר");
   if(!aliasSave(ph,pr))return toast("השם זהה לשם המוצר");$("#alPh").value="";$("#alPr").value="";AL_SEL=null;renderAliases();toast(`🧠 למדתי: "${ph}" = ${pr.name}`)});
@@ -2237,7 +2241,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-171031";
+const APP_VER="20261218-171700";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
