@@ -1848,10 +1848,29 @@ function aliasSave(phrase,prod){const k=aKey(phrase);if(!k||!prod||!prod.name||a
   A[k]={p:String(phrase).trim(),name:prod.name,bc:prod.bc||"",price:+prod.price||0,kg:!!prod.kg};CFG.aliases=A;putCfg();return true}
 function aliasDel(k){const A={...aliases()};delete A[k];CFG.aliases=A;putCfg()}
 function aliasItem(a){const hit=a.bc?acSearch(a.name,40).find(x=>x.bc===a.bc):null;return hit||{name:a.name,bc:a.bc,price:a.price,kg:a.kg,n:norm(a.name),mine:false}}
-function aliasMark(text){const A=aliases(),keys=Object.keys(A).sort((a,b)=>b.length-a.length);let t=" "+String(text).replace(/[״"׳'`]/g,"")+" ";const hits=[];
-  keys.forEach(k=>{const re=new RegExp("(^|[\\s,،.])(ו?)"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/ /g,"\\s+")+"(?=$|[\\s,،.])","g");
-    t=t.replace(re,(m0,a,b)=>{hits.push(k);return `${a} ⟦${hits.length-1}⟧ `})});
-  return {t,hits}}
+const FIN={"ם":"מ","ן":"נ","ץ":"צ","ף":"פ","ך":"כ"};
+const aW=w=>String(w).replace(/[םןץףך]/g,c=>FIN[c]).replace(/^ו(?=..)/,"").replace(/^ה(?=...)/,"");
+function lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;const d=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){let prev=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return d[b.length]}
+const fin=w=>String(w).replace(/[םןץףך]/g,c=>FIN[c]);
+const FUNCW=/^(של|שלי|שלה|שלו|שלנו|שלך|שלהם|עם|בלי|את|ל|ב)$/;
+const stemW=w=>w.replace(/(יות|ים|ימ|ות)$/,"");
+const vars=w=>{const f=fin(w),v=f.replace(/^ו(?=..)/,""),h=v.replace(/^ה(?=...)/,"");return [...new Set([f,v,h,stemW(v),stemW(h)])]};
+const skel=w=>fin(w).replace(/^ו?ה?(?=..)/,"").replace(/[אויעה]/g,"");
+const wSim=(a,b)=>{const fa=fin(a).replace(/^ו(?=..)/,""),fb=fin(b).replace(/^ו(?=..)/,"");
+  if(FUNCW.test(fa)||FUNCW.test(fb))return fa===fb;
+  const A=vars(a),B=vars(b);if(A.some(x=>B.includes(x)))return true;
+  if(skel(a).length>=1&&skel(a)===skel(b)&&Math.max(fa.length,fb.length)<=5)return true;
+  return A.some(x=>B.some(y=>{const L=Math.max(x.length,y.length);return L>=4&&lev(x,y)<=(L>=7?2:1)}))};
+function aliasMark(text){const A=aliases(),keys=Object.keys(A).sort((a,b)=>b.split(" ").length-a.split(" ").length||b.length-a.length);const hits=[];
+  const toks=String(text).replace(/[״"׳'`]/g,"").split(/(\s+|[,،.;!?\n]+)/);
+  const W=[];toks.forEach((t,i)=>{if(t&&!/^(\s+|[,،.;!?\n]+)$/.test(t))W.push({i,t})});
+  const used=new Set();
+  keys.forEach(k=>{const kw=k.split(" ");for(let s=0;s+kw.length<=W.length;s++){
+      if(kw.some((x,j)=>used.has(s+j)))continue;
+      if(kw.every((x,j)=>wSim(W[s+j].t.toLowerCase(),x))){hits.push(k);const id=hits.length-1;
+        toks[W[s].i]=" ⟦"+id+"⟧ ";for(let j=1;j<kw.length;j++)toks[W[s+j].i]="";for(let j=0;j<kw.length;j++)used.add(s+j);s+=kw.length-1}}});
+  return {t:" "+toks.join("")+" ",hits}}
 const VFILL=/^(תביא|תביאי|תקנה|תקני|תוסיף|תוסיפי|תרשום|תרשמי|לי|לנו|אני|צריך|צריכה|צריכים|לקנות|קנה|קני|תקנו|בבקשה|גם|ועוד|עוד|תודה|אה|אמ|אממ|נו|טוב|אוקיי|יאללה|רשימה|הרשימה|קניות)$/;
 function vParseLocal(text){const out=[],AM=aliasMark(text),A=aliases();
   AM.t.split(/[,،.\n;!?]+|\s+(?:וגם|ואז|פלוס|גם|ועוד)\s+/).forEach(chunk=>{
@@ -2241,7 +2260,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-171700";
+const APP_VER="20261218-172402";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
