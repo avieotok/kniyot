@@ -303,9 +303,9 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
         <button data-q="90">3 חודשים</button><button data-q="year">השנה</button><button data-q="all">הכול</button>
       </div>
       <div class="kpis">
-        <div class="kpi k1"><span>💰 סה״כ הוצאה</span><b id="kTotal">0</b></div>
+        <div class="kpi k1"><span>💰 סה״כ הוצאה</span><b id="kTotal">0</b><small id="kUnits" class="hide" style="display:block;font-size:14px;font-weight:700;opacity:.95;margin-top:2px"></small></div>
         <div class="kpi k2"><span>🧾 קניות</span><b id="kRec">0</b></div>
-        <div class="kpi k3"><span>📦 מוצרים שונים</span><b id="kProd">0</b></div>
+        <div class="kpi k3"><span id="kProdL">📦 מוצרים שונים</span><b id="kProd">0</b></div>
         <div class="kpi k4"><span>🎁 חסכתי בהנחות</span><b id="kSave">0</b></div>
       </div>
       <details class="sub"><summary>🔎 סינון לפי תאריכים, מוצר או קטגוריה</summary>
@@ -609,7 +609,10 @@ function renderReport(){
   const L=filtered(),f=$("#fFrom").value,t=$("#fTo").value;
   const net=L.reduce((s,l)=>s+lineNet(l),0),disc=L.reduce((s,l)=>s+(+l.disc||0),0);
   $("#kTotal").textContent=money(net);$("#kRec").textContent=new Set(L.map(l=>l.rid)).size;
-  $("#kProd").textContent=new Set(L.map(l=>l.bc)).size;$("#kSave").textContent=money(disc);
+  const nP=new Set(L.map(l=>l.bc)).size;$("#kProd").textContent=nP;$("#kProdL").textContent="📦 מוצרים שונים";$("#kUnits").classList.add("hide");
+  if(nP===1&&L.length){const kg=L.some(l=>l.unit==="ק״ג"),q=L.reduce((s,l)=>s+(+l.qty||1),0),qs=kg?(+q.toFixed(3)).toLocaleString("he-IL")+" ק״ג":(+q.toFixed(2)).toLocaleString("he-IL")+" יח׳";
+    $("#kUnits").textContent=`${qs} · ${money(q?net/q:0)} ${kg?"לק״ג":"ליח׳"}`;$("#kUnits").classList.remove("hide");
+    $("#kProdL").textContent=kg?"⚖️ כמות שנקנתה":"📦 יחידות שנקנו";$("#kProd").textContent=qs}$("#kSave").textContent=money(disc);
   const cm={};L.forEach(l=>cm[l.cat]=(cm[l.cat]||0)+lineNet(l));const mx=Math.max(1,...Object.values(cm));
   $("#catBars").innerHTML=Object.entries(cm).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="bar"><div class="n">${esc(c)}</div><div class="t"><div class="f" style="width:${v/mx*100}%;background:${CATS[c]||"#999"}"></div></div><div class="v">${money(v)}</div></div>`).join("")||'<div class="empty">אין נתונים בטווח הזה</div>';
   let head,rows,html;
@@ -1726,7 +1729,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-052019";
+const APP_VER="20261218-052836";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
