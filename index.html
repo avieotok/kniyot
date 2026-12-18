@@ -1846,36 +1846,39 @@ function voiceModal(forceDirect){const SR=window.SpeechRecognition||window.webki
      <button class="btn gray small" id="vDirect" type="button" style="width:100%;margin-top:6px">🎤 לנסות שוב הקשבה ישירה</button>
    </div>
    <div class="row" style="margin-top:12px"><button class="btn green" id="vDone" style="font-size:17px">✅ סיימתי</button><button class="btn gray" id="vKb">⌨️ מיקרופון המקלדת</button><button class="btn gray" id="vX" data-close>ביטול</button></div>`);
-  let final="",interim="",silence=0,last=0,t0=0,got=false,stopped=false,audio=false,kb=false,restarts=0;
+  let final="",interim="",silence=0,last=0,t0=0,got=false,stopped=false,audio=false,kb=false,restarts=0,rAt=0,rHeard=true;
   window._vStop=()=>{stopped=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}window._vStop=null};
   const show=()=>{$("#vTxt").innerHTML=esc(final)+(interim?` <span class="int">${esc(interim)}</span>`:"")};
   const kbMode=(msg,remember)=>{kb=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}
     if(remember)try{localStorage.setItem(VKB,"1")}catch(e){}
     $("#vMic").classList.add("hide");$("#vTxt").classList.add("hide");$("#vKb").classList.add("hide");$("#vHint").classList.add("hide");$("#vKbBox").classList.remove("hide");
-    const ta=$("#vType");ta.value=(final+" "+interim).trim();$("#vState").textContent=msg||"⌨️ נשתמש במיקרופון של המקלדת";
-    try{ta.focus()}catch(e){}};
+    const ta=$("#vType"),cur=(final+" "+interim).trim();ta.value=cur?cur+", ":"";$("#vState").textContent=msg||"⌨️ נשתמש במיקרופון של המקלדת";
+    try{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}};
   const finish=()=>{if(stopped)return;const t=(kb?$("#vType").value:(final+" "+interim)).trim();
     if(!t){if(kb){$("#vState").textContent="👆 לחץ על התיבה ואז על 🎤 במקלדת";return}$("#vState").textContent="לא שמעתי כלום – לחץ שוב על 🎤";$("#vMic").classList.remove("on");clearInterval(silence);try{VR&&VR.abort()}catch(e){}return}
     stopped=true;window._vStop=null;clearInterval(silence);try{VR&&VR.stop()}catch(e){}voiceConfirm(t)};
   const fail=why=>kbMode(why+" – נשתמש במיקרופון של המקלדת (עובד תמיד) 👇",true);
   const listen=()=>{try{VR=new SR();VR.lang="he-IL";VR.continuous=!IS_IOS;VR.interimResults=true;VR.maxAlternatives=1}catch(e){return fail("⚠️ ההקשבה הישירה לא זמינה")}
-    VR.onaudiostart=()=>{audio=true;$("#vState").textContent="👂 מקשיב… דבר עכשיו"};
-    VR.onspeechstart=()=>{audio=true;last=Date.now()};
-    VR.onresult=e=>{let it="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)final=(final+" "+r[0].transcript).trim();else it+=r[0].transcript}
-      interim=it;got=true;audio=true;last=Date.now();show();$("#vState").textContent="👂 מקשיב… כשתסיים לדבר אמשיך לבד"};
+    VR.onaudiostart=()=>{audio=true;rHeard=true;$("#vState").textContent=got?"👂 ממשיך להקשיב… אמור את המוצר הבא":"👂 מקשיב… דבר עכשיו"};
+    VR.onspeechstart=()=>{audio=true;rHeard=true;last=Date.now()};
+    VR.onresult=e=>{rHeard=true;let it="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)final=(IS_IOS&&final?final+", ":final+" ")+r[0].transcript.trim();else it+=r[0].transcript}final=final.trim();
+      interim=it;got=true;audio=true;last=Date.now();show();$("#vState").textContent="👂 קלטתי! אפשר להמשיך – או ✅ סיימתי"};
     VR.onerror=e=>{if(stopped||kb)return;if(e.error==="no-speech"||e.error==="aborted")return;
       if(/not-allowed|service-not-allowed/.test(e.error))return fail(IS_IOS?"⚠️ ההקשבה חסומה (בדוק: הגדרות ← Siri ← הכתבה)":"⚠️ אין הרשאה למיקרופון");
       if(e.error==="audio-capture")return fail("⚠️ אין גישה למיקרופון");if(e.error==="network")return fail("⚠️ אין חיבור לשירות הזיהוי")};
-    VR.onend=()=>{if(stopped||kb)return;if(interim){final=(final+" "+interim).trim();interim="";show()}
-      if(got&&Date.now()-last>1800)return finish();
-      if(restarts++<12&&Date.now()-t0<45000){try{listen()}catch(e){fail("⚠️ ההקשבה נעצרה")}}else if(got)finish();else fail("😕 לא שמעתי אף מילה")};
+    VR.onend=()=>{if(stopped||kb)return;if(interim){final=(final+", "+interim).replace(/^, /,"").trim();interim="";show()}
+      if(got&&Date.now()-last>4500)return finish();
+      if(restarts++<15&&Date.now()-t0<60000){$("#vState").textContent=got?"👂 ממשיך להקשיב… אמור את המוצר הבא":"👂 מקשיב…";
+        setTimeout(()=>{if(stopped||kb)return;rAt=Date.now();rHeard=false;try{VR.start()}catch(e){try{listen()}catch(e2){fail(got?"✋ האייפון הפסיק להקשיב":"⚠️ ההקשבה נעצרה")}}},120)}
+      else if(got)finish();else fail("😕 לא שמעתי אף מילה")};
     VR.start()};
   const start=()=>{if(!SR)return kbMode("⌨️ הדפדפן הזה לא מקשיב ישירות – נשתמש במיקרופון של המקלדת",false);
     final="";interim="";got=false;audio=false;restarts=0;stopped=false;t0=last=Date.now();show();$("#vMic").classList.add("on");$("#vState").textContent="⏳ מפעיל מיקרופון…";
     try{listen()}catch(e){return fail("⚠️ לא הצלחתי להפעיל את המיקרופון")}
     clearInterval(silence);silence=setInterval(()=>{if(stopped||kb)return clearInterval(silence);const now=Date.now();
       if(!audio&&now-t0>3500)return fail("😕 המיקרופון הישיר לא עובד בטלפון הזה");
-      if(got&&now-last>2200)return finish();
+      if(got&&rAt&&!rHeard&&now-rAt>2500)return fail("✋ האייפון הפסיק להקשיב אחרי המוצר הראשון – המשך כאן");
+      if(got&&now-last>(IS_IOS?4500:2500))return finish();
       if(audio&&!got&&now-t0>9000)return fail("😕 לא שמעתי אף מילה")},250)};
   $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on"))finish();else start()};
   $("#vDone").onclick=finish;$("#vKb").onclick=()=>kbMode("⌨️ נשתמש במיקרופון של המקלדת",true);
@@ -2141,7 +2144,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-154618";
+const APP_VER="20261218-155438";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
