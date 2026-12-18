@@ -127,13 +127,17 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
  #budgetCard h2{font-size:18px;margin-bottom:6px}
 }
 .sbtn{flex:none;width:48px;height:46px;margin-top:4px;border:0;border-radius:12px;background:linear-gradient(120deg,#3a86ff,#8338ec);color:#fff;font-size:20px;cursor:pointer}
-#liActs .btn{flex:1 1 100%}
+#liActs{display:flex;justify-content:space-evenly;gap:6px;margin-top:14px;padding:8px 0 2px;border-top:2px dashed var(--line)}
+.rbtn{flex:1;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:4px 0;font:700 13px/1.2 inherit;font-family:inherit;color:var(--ink);cursor:pointer}
+.rbtn i{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px;font-style:normal;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.16);transition:transform .12s}
+.rbtn:active i{transform:scale(.9)}.rb-ok i{background:linear-gradient(135deg,#14a89b,#2ec4b6)}.rb-del i{background:linear-gradient(135deg,#ff5d8f,#e63946)}.rb-wa i{background:linear-gradient(135deg,#25d366,#128c7e)}
 #fab{position:fixed;z-index:18;width:68px;height:68px;border-radius:50%;border:3px solid #fff;background:linear-gradient(135deg,#3a86ff,#8338ec);color:#fff;font-size:28px;line-height:1;
   box-shadow:0 8px 24px rgba(58,134,255,.45);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font-family:inherit;
   left:16px;bottom:calc(100px + env(safe-area-inset-bottom))}
 #fab small{font-size:11px;font-weight:700;margin-top:2px}
 #fab.drag{transform:scale(1.12);cursor:grabbing;box-shadow:0 14px 34px rgba(58,134,255,.6)}
 #printArea{display:none}
+body:not([data-tab=home]):not([data-tab=settings]):not([data-tab=scan]) section:not(.hide){padding-bottom:90px}
 body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font-size:15pt;padding:10mm}
  #printArea h1{font-size:22pt;margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;margin-top:10px}
@@ -252,10 +256,10 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
       <div id="liSum"></div>
       <div id="liItems" style="margin-top:12px"></div>
       <div id="liCmp"></div>
-      <div class="row" id="liActs" style="margin-top:12px;gap:8px">
-        <button class="btn gray" id="liClear">✅ סיימתי קנייה</button>
-        <button class="btn pink" id="liDelAll">🗑️ מחק את כל הרשימה</button>
-        <button class="btn wa" id="liWa">📤 שלח / הדפס את הרשימה</button>
+      <div id="liActs">
+        <button class="rbtn rb-wa" id="liWa" type="button" aria-label="שלח או הדפס את הרשימה"><i>📤</i>שלח / הדפס</button>
+        <button class="rbtn rb-ok" id="liClear" type="button" aria-label="סיימתי קנייה"><i>✅</i>סיימתי קנייה</button>
+        <button class="rbtn rb-del" id="liDelAll" type="button" aria-label="מחק את כל הרשימה"><i>🗑️</i>מחק הכול</button>
       </div>
     </div>
   </section>
@@ -1717,7 +1721,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-050854";
+const APP_VER="20261218-051231";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
