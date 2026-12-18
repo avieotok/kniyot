@@ -2188,12 +2188,14 @@ function docModal(){const ok=aiOK();
      <label class="btn" style="flex:1;background:linear-gradient(135deg,#3a86ff,#8338ec);color:#fff;cursor:pointer;justify-content:center;font-size:17px">📸 צלם דף<input type="file" id="docCam" accept="image/*" capture="environment" class="hide"></label>
      <label class="btn" style="flex:1;background:linear-gradient(135deg,#ff5d8f,#ff9f1c);color:#fff;cursor:pointer;justify-content:center;font-size:17px">🖼️ צילום מסך<input type="file" id="docImg" accept="image/*" multiple class="hide"></label>
    </div>
+   <button class="btn" id="docPasteImg" type="button" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#14a89b,#2ec4b6);color:#fff;font-size:17px">📋 הדבק תמונה שהעתקתי</button>
    ${ok?"":`<div class="promo" style="margin-top:10px">💡 קריאה מתמונה צריכה מפתח API (⚙️ הגדרות).<br>בינתיים: באייפון <b>לחיצה ארוכה על הטקסט בתמונה ← העתק</b> והדבק כאן למטה 👇</div>`}
-   <div style="margin-top:12px;font-weight:700">📋 או הדבק טקסט של רשימה</div>
-   <textarea id="docTxt" rows="4" placeholder="למשל:&#10;חלב&#10;2 לחם&#10;קילו עגבניות" style="font-size:17px;margin-top:6px"></textarea>
+   <div style="margin-top:12px;font-weight:700">📋 או הדבק טקסט / תמונה של רשימה</div>
+   <textarea id="docTxt" rows="4" placeholder="הדבק כאן טקסט או תמונה, למשל:&#10;חלב&#10;2 לחם&#10;קילו עגבניות" style="font-size:17px;margin-top:6px"></textarea>
    <div class="row" style="margin-top:8px;gap:8px"><button class="btn gray" id="docPaste" style="flex:1">📋 הדבק</button><button class="btn green" id="docGo" style="flex:2;font-size:17px">✅ קרא את הרשימה</button></div>
    <button class="btn gray" data-close style="width:100%;margin-top:8px">ביטול</button>`);
-  const onImg=async e=>{const F=[...e.target.files];e.target.value="";if(!F.length)return;
+  const onImg=async e=>{const F=[...e.target.files];e.target.value="";return readImgs(F)};
+  const readImgs=async F=>{if(!F.length)return;
     if(!aiOK())return toast("⚠️ קריאה מתמונה צריכה מפתח API – אפשר להעתיק את הטקסט מהתמונה ולהדביק");
     openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#8338ec;border-top-color:transparent"></span><br><br>📄 קורא את הרשימה מ${F.length>1?F.length+" תמונות":"התמונה"}…</div>`);
     try{const blobs=[];for(const f of F.slice(0,4))blobs.push(await shrink(f));const q=DOC_PROMPT+"\n"+usualList();
@@ -2203,6 +2205,13 @@ function docModal(){const ok=aiOK();
       const items=aiItems(a);voiceConfirm(a.map(x=>(x.qty&&x.qty!=1?x.qty+" ":"")+x.name).join(", "),{doc:true,items})}
     catch(err){toast(err&&err.api?err.api:"⚠️ לא הצלחתי לקרוא את התמונה – נסה צילום ברור יותר");docModal()}};
   $("#docCam").onchange=onImg;$("#docImg").onchange=onImg;
+  $("#docPasteImg").onclick=async()=>{let F=[];
+    try{if(!navigator.clipboard||!navigator.clipboard.read)throw new Error("na");const items=await navigator.clipboard.read();
+      for(const it of items){const t=it.types.find(x=>x.startsWith("image/"));if(t){const b=await it.getType(t);F.push(new File([b],"paste."+(t.split("/")[1]||"png"),{type:t}))}
+        else if(it.types.includes("text/plain")&&!F.length){const tx=await (await it.getType("text/plain")).text();if(tx.trim()){$("#docTxt").value=tx;toast("📋 הודבק טקסט – לחץ ✅ קרא את הרשימה");return}}}}
+    catch(e){toast("👆 לחץ לחיצה ארוכה בתיבה למטה ← הדבק");$("#docTxt").focus();return}
+    if(!F.length)return toast("😕 אין תמונה בזיכרון – קודם העתק תמונה (לחיצה ארוכה עליה ← העתק)");readImgs(F)};
+  $("#docTxt").addEventListener("paste",e=>{const F=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith("image/"));if(F.length){e.preventDefault();readImgs(F)}});
   $("#docPaste").onclick=async()=>{try{$("#docTxt").value=await navigator.clipboard.readText()}catch(e){toast("לחץ לחיצה ארוכה בתיבה ← הדבק")}};
   $("#docGo").onclick=()=>{const t=cleanListText($("#docTxt").value);if(!t)return toast("הדבק או כתוב רשימה");voiceConfirm(t,{doc:true})}}
 
@@ -2371,7 +2380,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-190122";
+const APP_VER="20261218-192001";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
