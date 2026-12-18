@@ -141,7 +141,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 #fab small{font-size:11px;font-weight:700;margin-top:2px}
 #fab.drag{transform:scale(1.12);cursor:grabbing;box-shadow:0 14px 34px rgba(58,134,255,.6)}
 #printArea{display:none}
-body:not([data-tab=home]):not([data-tab=settings]):not([data-tab=scan]) section:not(.hide){padding-bottom:90px}
+#fab{display:none!important}
 body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block!important;color:#000;background:#fff;font-size:15pt;padding:10mm}
  #printArea h1{font-size:22pt;margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;margin-top:10px}
@@ -1726,7 +1726,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-051654";
+const APP_VER="20261218-052019";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
