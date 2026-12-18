@@ -136,6 +136,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .vtxt{min-height:64px;background:var(--soft);border-radius:14px;padding:12px;font-size:20px;font-weight:700;line-height:1.5;text-align:center}.vtxt .int{color:var(--muted);font-weight:500}
 .vrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.vrow input[type=checkbox]{width:26px;height:26px;flex:none}
 .vrow .nm{flex:1;min-width:0;cursor:pointer}.vrow .nm b{display:block;font-size:17px}.vrow .nm small{color:var(--muted);font-size:13px}.vrow.off{opacity:.45}
+.vlearn{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;font-weight:700;color:var(--purple)}.vlearn input{width:22px;height:22px}
 .vmic.paused{background:linear-gradient(135deg,#3a86ff,#8338ec);animation:none}
 .vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:center}.vcl{width:100%;text-align:center;font-size:14px;font-weight:700;color:var(--muted)}
 .vc{background:light-dark(#e8fbf3,#173a30);border:2px solid #14a89b;border-radius:14px;padding:4px 10px;font-size:16px;font-weight:700}
@@ -431,6 +432,17 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
       <p id="pdbInfo" style="margin:0 0 10px"></p>
       <button class="btn green" id="pdbBtn" style="width:100%;font-size:17px">🔄 עדכן מחירים</button>
     </div>
+    <details class="card acc" id="aliasCard">
+      <summary><h2>🧠 שמות שלימדתי את האפליקציה</h2></summary>
+      <p style="margin:0 0 10px;font-size:14px;color:var(--muted)">כשאתה אומר את הכינוי בהקראה – האפליקציה יודעת לאיזה מוצר אתה מתכוון. למשל: "הקפה שלי" = נס קפה ג'קובס</p>
+      <div id="aliasList"></div>
+      <div style="margin-top:10px;background:var(--soft);border-radius:14px;padding:10px">
+        <b style="font-size:15px">➕ ללמד שם חדש</b>
+        <label style="display:block;margin-top:6px">כשאני אומר…<input id="alPh" placeholder='למשל: הקפה של אשתי'></label>
+        <div class="acwrap" style="margin-top:6px"><label style="display:block">…אני מתכוון ל:<input id="alPr" placeholder="חפש מוצר…" autocomplete="off"></label></div>
+        <button class="btn green" id="alSave" style="width:100%;margin-top:8px">💾 שמור</button>
+      </div>
+    </details>
     <div class="card hide" id="syncCard" style="border:3px solid #8338ec">
       <h2>👨‍👩‍👧 סנכרון עם המשפחה</h2>
       <div id="syncBody"></div>
@@ -640,7 +652,7 @@ $$(".tabs button").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.
   $$("section").forEach(s=>s.classList.toggle("hide",s.id!=="tab-"+t));
   $$(".subnav button").forEach(x=>x.classList.toggle("on",x.dataset.go===t));
   $("#topTitle").textContent=TITLES[t]||"";$("#homeBack").classList.toggle("hide",t==="home");
-  if(t==="home")renderHome();if(t==="exp")renderExp();scrollTo(0,0);
+  if(t==="home")renderHome();if(t==="exp")renderExp();if(t==="settings")renderAliases();scrollTo(0,0);
 }));
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){const b=$(`.tabs [data-tab="${g.dataset.go}"]`);if(b)b.click()}});
 $("#homeBack").addEventListener("click",()=>$('.tabs [data-tab="home"]').click());
@@ -1801,14 +1813,15 @@ const numOf=w=>{if(/^\d+([.,]\d+)?$/.test(w))return +w.replace(",",".");return N
 const stripVav=w=>w.length>2&&w[0]==="ו"?w.slice(1):w;
 function buyCount(){const c={};allLines().forEach(l=>{if(l.bc)c[l.bc]=(c[l.bc]||0)+1});return c}
 const vStem=w=>w.length>=4?w.replace(/(יות|ות|ים|ה|י)$/,""):w;
-function vMatch(phrase,strict){const n=norm(phrase),ws=n.split(" ");let r=acSearch(phrase,60,{chain:true});
+function vMatch(phrase,strict){phrase=vCore(phrase);const syn=VSYN[norm(phrase)];if(syn&&!strict){const a=vMatch(syn,false),b=vMatch2(phrase,false),seen=new Set();return a.concat(b).filter(x=>!seen.has(x.bc)&&seen.add(x.bc)).slice(0,12)}return vMatch2(phrase,strict)}
+function vMatch2(phrase,strict){const n=norm(phrase),ws=n.split(" ");let r=acSearch(phrase,60,{chain:true});
   if(r.length<3){const st=ws.map(vStem).join(" ");if(st!==n){const seen=new Set(r.map(x=>x.bc));r=r.concat(acSearch(st,60,{chain:true}).filter(x=>!seen.has(x.bc)))}}
   const tm=(t,w)=>t===w||(w.length>=3&&t.startsWith(w))||(w.length>=4&&t.startsWith(vStem(w))&&t.length<=w.length+1)||(t.length>3&&w.length>=3&&w.startsWith(t.slice(0,-1))&&Math.abs(t.length-w.length)<=2);
   const m=r.filter(x=>{const t=x.n.split(" ");return ws.every(w=>t.some(z=>tm(z,w)))});const C=buyCount();
   const rk=x=>{const t=x.n.split(" ");return (ws.every(w=>t.includes(w))?0:10)+(x.n.startsWith(n)?0:3)+x.n.length/40};
   return m.sort((a,b)=>(mineOK(b,phrase)?1:0)-(mineOK(a,phrase)?1:0)||(mineOK(a,phrase)?(C[b.bc]||0)-(C[a.bc]||0):0)||rk(a)-rk(b)).slice(0,12)}
-function mineOK(x,h){if(!x||!x.mine)return false;const n=norm(h),w=n.split(" ")[0];return x.n===n||x.n.startsWith(n)||((hIdx().head[w]||0)<5&&x.n.includes(n))}
-function vPick(h,m){const n=norm(h);return m.find(x=>mineOK(x,h))||m.find(x=>x.n===n)||null}
+function mineOK(x,h){if(!x||!x.mine)return false;h=vCore(h);const n=norm(h),w=n.split(" ")[0];return x.n===n||x.n.startsWith(n)||((hIdx().head[w]||0)<5&&x.n.includes(n))}
+function vPick(h,m){if(/\sשל\s|\s(שלי|שלנו|שלה|שלו)$/.test(" "+h))return null;const n=norm(vCore(h));return m.find(x=>mineOK(x,h))||m.find(x=>x.n===n)||null}
 let HIDX=null,HKEY="";
 function hIdx(){const k=(PDB?PDB.v+PDB.t:"")+"|"+RECS.length;if(HIDX&&HKEY===k)return HIDX;HKEY=k;
   const names=[],head={},tok={};if(PDB)for(const b in PDB.items)names.push(norm(PDB.items[b][0]));
@@ -1816,30 +1829,48 @@ function hIdx(){const k=(PDB?PDB.v+PDB.t:"")+"|"+RECS.length;if(HIDX&&HKEY===k)r
   names.forEach(n=>{const t=n.split(" ");head[t[0]]=(head[t[0]]||0)+1;new Set(t).forEach(x=>tok[x]=(tok[x]||0)+1)});
   return HIDX={names,head,tok,mine}}
 const vStarts=ph=>{const I=hIdx(),p=ph+" ";let c=0;for(const n of I.names)if(n===ph||n.startsWith(p))c++;return c};
-function vMerge(ph,nx){const I=hIdx(),h=I.head[nx]||0,full=ph+" "+nx;
+function vMerge(ph,nx){const I=hIdx(),h=I.head[nx]||0,full=ph+" "+nx;if(VSYN[full])return true;
   if(I.mine.some(n=>n===full||n.startsWith(full+" ")))return true;
   if(h===0)return (I.tok[nx]||0)>0;
   const s=vStarts(full);return s>=3&&s/h>=0.3}
-const UNW2=/^(יחידות|יחידה|יח|חבילות|חבילה|בקבוקי|בקבוקים|קופסאות|קופסת|פחיות|פחית|מארזים|מארז|מארזי|קרטון|קרטוני|שישיית|שישייה|שישיה|של)$/;
+const UNW2=/^(יחידות|יחידה|יח|חבילות|חבילה|בקבוקי|בקבוקים|קופסאות|קופסת|פחיות|פחית|מארזים|מארז|מארזי|קרטון|קרטוני|שישיית|שישייה|שישיה)$/;
+const POSS=/^(שלי|שלנו|שלה|שלו|שלך|שלהם)$/;
+const VSYN={"נס קפה":"נסקפה","נסקפה":"קפה נמס","קוקה קולה":"קולה","תפוחי אדמה":"תפוח אדמה","תפוחי עץ":"תפוח","שמנת מתוקה":"שמנת להקצפה","נייר מגבת":"מגבות נייר"};
+const vCore=ph=>String(ph).replace(/\s+של\s+\S+$/,"").replace(/\s+(שלי|שלנו|שלה|שלו|שלך|שלהם)$/,"").trim();
 function vWord(w){const I=hIdx();w=w.replace(/^["'׳״]+|["'׳״]+$/g,"");
   if(w.length>2&&w[0]==="ו"){const s=w.slice(1);if(numOf(s)!=null||KGW.test(s)||GRW.test(s)||UNW2.test(s)||s==="חצי"||(I.head[s]||0)>0||((I.tok[s]||0)>0&&!(I.tok[w]>0)))return s}
   return w}
+/* ---------- למידה: כינויים אישיים למוצרים ---------- */
+const aliases=()=>CFG.aliases||{};
+const aKey=t=>String(t||"").replace(/[״"׳'`]/g,"").replace(/[,،.!?]/g," ").replace(/\s+/g," ").trim().toLowerCase();
+function aliasSave(phrase,prod){const k=aKey(phrase);if(!k||!prod||!prod.name||aKey(prod.name)===k)return false;const A={...aliases()};
+  A[k]={p:String(phrase).trim(),name:prod.name,bc:prod.bc||"",price:+prod.price||0,kg:!!prod.kg};CFG.aliases=A;putCfg();return true}
+function aliasDel(k){const A={...aliases()};delete A[k];CFG.aliases=A;putCfg()}
+function aliasItem(a){const hit=a.bc?acSearch(a.name,40).find(x=>x.bc===a.bc):null;return hit||{name:a.name,bc:a.bc,price:a.price,kg:a.kg,n:norm(a.name),mine:false}}
+function aliasMark(text){const A=aliases(),keys=Object.keys(A).sort((a,b)=>b.length-a.length);let t=" "+String(text).replace(/[״"׳'`]/g,"")+" ";const hits=[];
+  keys.forEach(k=>{const re=new RegExp("(^|[\\s,،.])(ו?)"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/ /g,"\\s+")+"(?=$|[\\s,،.])","g");
+    t=t.replace(re,(m0,a,b)=>{hits.push(k);return `${a} ⟦${hits.length-1}⟧ `})});
+  return {t,hits}}
 const VFILL=/^(תביא|תביאי|תקנה|תקני|תוסיף|תוסיפי|תרשום|תרשמי|לי|לנו|אני|צריך|צריכה|צריכים|לקנות|קנה|קני|תקנו|בבקשה|גם|ועוד|עוד|תודה|אה|אמ|אממ|נו|טוב|אוקיי|יאללה|רשימה|הרשימה|קניות)$/;
-function vParseLocal(text){const out=[];
-  String(text).replace(/[״"]/g,'"').split(/[,،.\n;!?]+|\s+(?:וגם|ואז|פלוס|גם|ועוד)\s+/).forEach(chunk=>{
+function vParseLocal(text){const out=[],AM=aliasMark(text),A=aliases();
+  AM.t.split(/[,،.\n;!?]+|\s+(?:וגם|ואז|פלוס|גם|ועוד)\s+/).forEach(chunk=>{
     const w=chunk.trim().split(/\s+/).filter(Boolean).map(vWord).filter(x=>x&&!VFILL.test(x));let i=0;
     while(i<w.length){let q=null,kg=false;
       if(numOf(w[i])!=null){q=numOf(w[i]);i++;if(w[i]==="וחצי"||w[i]==="חצי"){q+=0.5;i++}}
       if(w[i]&&(KGW.test(w[i])||GRW.test(w[i]))){kg=true;if(GRW.test(w[i]))q=(q||1)/1000;else if(q==null)q=1;i++;if(w[i]==="וחצי"||w[i]==="חצי"){q+=0.5;i++}}
-      while(w[i]&&UNW2.test(w[i]))i++;
+      while(w[i]&&(UNW2.test(w[i])||(w[i]==="של"&&i>0&&UNW2.test(w[i-1]))))i++;
       if(i>=w.length)break;
+      const tk=/^⟦(\d+)⟧$/.exec(w[i]);if(tk){const a=A[AM.hits[+tk[1]]];i++;if(a){out.push({heard:a.p,q,kg:kg||a.kg,m:[aliasItem(a)],alias:true})}continue}
       let ph=w[i++];
-      while(i<w.length&&numOf(w[i])==null&&!KGW.test(w[i])&&!UNW2.test(w[i])&&vMerge(norm(ph),norm(w[i])))ph+=" "+w[i++];
-      out.push({heard:ph,q,kg,m:vMatch(ph)})}});
+      for(;;){if(i>=w.length||/^⟦\d+⟧$/.test(w[i]))break;
+        if(w[i]==="של"&&w[i+1]&&!/^⟦/.test(w[i+1])){ph+=" של "+w[i+1];i+=2;continue}
+        if(POSS.test(w[i])){ph+=" "+w[i++];continue}
+        if(numOf(w[i])!=null||KGW.test(w[i])||UNW2.test(w[i])||!vMerge(norm(vCore(ph)),norm(w[i])))break;ph+=" "+w[i++]}
+      out.push({heard:ph,q,kg,m:vMatch(vCore(ph))})}});
   return out}
 function usualList(){const C=buyCount(),K=knownProducts();const top=Object.keys(C).sort((a,b)=>C[b]-C[a]).slice(0,150).map(bc=>K[bc]&&K[bc].name).filter(Boolean);
   return top.length?`These are the products this shopper USUALLY buys. When a dictated item refers to one of them (e.g. "שמפו" when the usual shampoo is "שמפו פינוק…"), return that EXACT name from this list:\n${top.join("\n")}`:""}
-async function vParseAI(text){const prompt=`An Israeli shopper dictated a grocery shopping list in Hebrew (speech recognition text, may contain recognition mistakes and no punctuation):
+async function vParseAI(text0){const AM=aliasMark(text0),A=aliases();const text=AM.t.replace(/⟦(\d+)⟧/g,(m,i)=>{const a=A[AM.hits[+i]];return a?a.name:""}).trim();const prompt=`An Israeli shopper dictated a grocery shopping list in Hebrew (speech recognition text, may contain recognition mistakes and no punctuation):
 """${text}"""
 Split it into separate grocery items. Fix obvious speech-recognition mistakes to the most likely Hebrew grocery product name. Keep each name short, as the shopper said it (e.g. "חלב 3%", "לחם אחיד", "עגבניות").
 ${usualList()}
@@ -1847,8 +1878,9 @@ Quantity: number of units, or kilograms when the shopper said קילו/גרם (c
 Return ONLY JSON: [{"name":"...","qty":1,"kg":false}]`;
   const t=await Promise.race([aiText(prompt),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),12000))]);
   const a=JSON.parse(String(t).slice(String(t).indexOf("["),String(t).lastIndexOf("]")+1));
-  const K=Object.values(knownProducts());
-  return a.filter(x=>x&&x.name).map(x=>{const ex=K.find(k=>norm(k.name)===norm(x.name));let m=vMatch(x.name);
+  const K=Object.values(knownProducts()),AL=Object.values(A);
+  return a.filter(x=>x&&x.name).map(x=>{const al=AL.find(v=>norm(v.name)===norm(x.name));if(al)return {heard:al.p,q:+x.qty||1,kg:!!x.kg||al.kg,m:[aliasItem(al)],alias:true};
+    const ex=K.find(k=>norm(k.name)===norm(x.name));let m=vMatch(x.name);
     if(ex&&!m.some(y=>y.bc===ex.bc)){const e=acSearch(ex.name,40).find(y=>y.bc===ex.bc);if(e)m=[e].concat(m)}
     if(!m.length){const w=norm(x.name).split(" ")[0];m=vMatch(w)}if(!m.length)m=acSearch(x.name,12,{chain:true});return {heard:String(x.name),q:+x.qty||1,kg:!!x.kg,m}})}
 const aiOK=()=>!!(sample||getKey());
@@ -1920,31 +1952,37 @@ async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
   openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#ff5d8f;border-top-color:transparent"></span><br><br>🧠 מבין מה אמרת…<br><b>"${esc(text)}"</b></div>`);
   let items=null;if(aiOK()){try{items=await vParseAI(text)}catch(e){items=null}}
   if(!items||!items.length)items=vParseLocal(text);
-  const R=items.map((it,k)=>{const x=vPick(it.heard,it.m),kg=it.kg||(x&&x.kg)||(x&&!it.q&&isKg({bc:x.bc}));
-    return {k,on:true,heard:it.heard,x,alt:it.m.slice(0,12),name:x?x.name:it.heard,bc:x?x.bc:"",kg:!!kg,q:it.q||1}});
+  let learn=CFG.vLearn!==false;
+  const R=items.map((it,k)=>{const x=it.alias?it.m[0]:vPick(it.heard,it.m),kg=it.kg||(x&&x.kg)||(x&&!it.q&&isKg({bc:x.bc}));
+    return {k,on:true,heard:it.heard,x,al:!!it.alias,picked:false,alt:(it.alias?it.m.concat(vMatch(it.heard).filter(y=>y.bc!==(it.m[0]||{}).bc)):it.m).slice(0,12),name:x?x.name:it.heard,bc:x?x.bc:"",kg:!!kg,q:it.q||1}});
   const draw=()=>{const n=R.filter(r=>r.on).length;
     openModal(`<h2 style="margin:0 0 4px">🎤 זה מה ששמעתי</h2><p style="margin:0 0 8px;color:var(--muted);font-size:14px">"${esc(text)}"</p>
      ${R.length?R.map(r=>`<div class="vrow${r.on?"":" off"}"><input type="checkbox" data-von="${r.k}" ${r.on?"checked":""} aria-label="להוסיף">
-       <span class="nm" data-valt="${r.k}"><b>${esc(r.name)}</b><small>${r.x&&r.x.mine?"⭐ מה שאתה קונה בדרך כלל · ":""}${norm(r.heard)!==norm(r.name)?`שמעתי: "${esc(r.heard)}" · `:""}${r.alt.length&&r.bc?"לחץ להחלפה":""}</small>
+       <span class="nm" data-valt="${r.k}"><b>${esc(r.name)}</b><small>${r.al&&!r.picked?"🧠 לפי מה שלימדת · ":r.picked&&learn&&norm(r.heard)!==norm(r.name)?"🧠 אזכור לפעם הבאה · ":r.x&&r.x.mine?"⭐ מה שאתה קונה בדרך כלל · ":""}${norm(r.heard)!==norm(r.name)?`שמעתי: "${esc(r.heard)}" · `:""}${r.alt.length&&r.bc?"לחץ להחלפה":""}</small>
        </span>
        <span class="qty"><button data-vq="${r.k}" data-d="-1" aria-label="פחות">−</button><b style="min-width:${r.kg?52:22}px;text-align:center">${r.kg?fq(r.q)+'<span style="font-size:11px"> ק״ג</span>':r.q}</b><button data-vq="${r.k}" data-d="1" aria-label="עוד">+</button></span>${!r.bc&&r.alt.length&&r.on?`<span class="vch"><em>🆕 בחר:</em>${r.alt.slice(0,8).map((a,i)=>`<button type="button" data-vchip="${r.k}" data-i="${i}">${esc(a.name)}${a.price?`<br><b>${money(+a.price)}</b>`:""}</button>`).join("")}${r.alt.length>8?`<button type="button" data-vmore="${r.k}">עוד ${r.alt.length-8}…</button>`:""}</span>`:""}</div>`).join(""):'<div class="empty">לא זיהיתי מוצרים – נסה שוב</div>'}
-     <button class="btn green" id="vAdd" style="width:100%;margin-top:12px;font-size:18px" ${n?"":"disabled"}>✅ הוסף ${n} ${n===1?"מוצר":"מוצרים"} לרשימה</button>
+     <label class="vlearn"><input type="checkbox" id="vLearn" ${learn?"checked":""}> 🧠 ללמוד מהבחירות שלי (בפעם הבאה אבין לבד)</label>
+     <button class="btn green" id="vAdd" style="width:100%;margin-top:10px;font-size:18px" ${n?"":"disabled"}>✅ הוסף ${n} ${n===1?"מוצר":"מוצרים"} לרשימה</button>
      <div class="row" style="margin-top:8px"><button class="btn orange" id="vMore">🎤 חזור למיקרופון</button><button class="btn gray" id="vAgain">🔄 התחל מחדש</button><button class="btn gray" data-close>ביטול</button></div>`);
     $("#vMore").onclick=()=>voiceModal(false,text);
+    $("#vLearn").onchange=e=>{learn=e.target.checked;CFG.vLearn=learn;putCfg();draw()};
     $$("#modalBox [data-von]").forEach(c=>c.onchange=()=>{R[+c.dataset.von].on=c.checked;draw()});
     $$("#modalBox [data-vq]").forEach(b=>b.onclick=()=>{const r=R[+b.dataset.vq],st=r.kg?0.5:1;r.q=Math.max(st,Math.round((r.q+(+b.dataset.d)*st)*2)/2);draw()});
-    $$("#modalBox [data-vchip]").forEach(b=>b.onclick=e=>{e.stopPropagation();const r=R[+b.dataset.vchip],a=r.alt[+b.dataset.i];r.x=a;r.name=a.name;r.bc=a.bc;if(a.kg)r.kg=true;draw()});
+    $$("#modalBox [data-vchip]").forEach(b=>b.onclick=e=>{e.stopPropagation();const r=R[+b.dataset.vchip],a=r.alt[+b.dataset.i];r.x=a;r.name=a.name;r.bc=a.bc;r.picked=true;if(a.kg)r.kg=true;draw()});
     $$("#modalBox [data-vmore]").forEach(b=>b.onclick=e=>{e.stopPropagation();const el=$(`#modalBox [data-valt="${b.dataset.vmore}"]`);if(el)el.click()});
     $$("#modalBox [data-valt]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-vchip],[data-vmore]"))return;const r=R[+el.dataset.valt];if(!r.alt.length)return;
       openModal(`<h2 style="margin-top:0">🔄 איזה מוצר?</h2><p style="margin:0 0 8px;color:var(--muted)">שמעתי: "${esc(r.heard)}"</p>`+r.alt.map((a,i)=>`<button class="btn gray" data-vpick="${i}" style="width:100%;margin-bottom:6px;text-align:start;justify-content:space-between"><span>${a.mine?"⭐ ":""}${esc(a.name)}</span>${a.price?`<b>${money(+a.price)}</b>`:""}</button>`).join("")+
+        `<div class="acwrap" style="margin:4px 0 8px"><input id="vSrch" placeholder="🔎 חפש מוצר אחר…" autocomplete="off"></div>`+
         `<button class="btn gray" data-vpick="-1" style="width:100%;margin-bottom:6px">✍️ בדיוק כמו שאמרתי: "${esc(r.heard)}"</button>`);
-      $$("#modalBox [data-vpick]").forEach(b=>b.onclick=()=>{const i=+b.dataset.vpick;if(i<0){r.name=r.heard;r.bc="";r.x=null}else{const a=r.alt[i];r.x=a;r.name=a.name;r.bc=a.bc;if(a.kg)r.kg=true}draw()})});
+      attachAC($("#vSrch"),x2=>{r.x=x2;r.name=x2.name;r.bc=x2.bc||"";r.picked=true;if(x2.kg)r.kg=true;draw()},{chain:true});
+      $$("#modalBox [data-vpick]").forEach(b=>b.onclick=()=>{const i=+b.dataset.vpick;if(i<0){r.name=r.heard;r.bc="";r.x=null;r.picked=false;if(r.al)aliasDel(aKey(r.heard));r.al=false}else{const a=r.alt[i];r.x=a;r.name=a.name;r.bc=a.bc;r.picked=true;if(a.kg)r.kg=true}draw()})});
     $("#vAgain").onclick=()=>voiceModal();
-    if($("#vAdd"))$("#vAdd").onclick=()=>{let c=0;R.filter(r=>r.on).forEach(r=>{
+    if($("#vAdd"))$("#vAdd").onclick=()=>{let c=0,lr=[];R.filter(r=>r.on).forEach(r=>{
+        if(learn&&r.picked&&r.x&&norm(r.heard)!==norm(r.name)&&aliasSave(r.heard,r.x))lr.push(`"${r.heard}" = ${r.name}`);
         const ex=LIST.find(i=>!i.done&&((r.bc&&i.bc===r.bc)||norm(i.name)===norm(r.name)));
         if(ex){ex.qty=(+qOf(ex))+r.q;if(r.kg)ex.unit="ק״ג"}
         else LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,6),name:r.name,bc:r.bc||"",price:r.x&&r.x.price?+r.x.price:0,unit:r.kg?"ק״ג":"יח׳",qty:r.q,done:false});c++});
-      putList();closeModal();if(CUR_TAB!=="list")$('.tabs [data-tab="list"]').click();toast(`✅ נוספו ${c} מוצרים לרשימה`)}};
+      putList();closeModal();if(CUR_TAB!=="list")$('.tabs [data-tab="list"]').click();toast(`✅ נוספו ${c} מוצרים לרשימה`+(lr.length?` · 🧠 למדתי: ${lr.join(" · ")}`:""))}};
   draw()}
 $("#micBtn").addEventListener("click",()=>voiceModal());$("#hMic").addEventListener("click",()=>voiceModal());
 
@@ -2081,6 +2119,19 @@ $("#exPhoto").addEventListener("change",async e=>{const f=e.target.files[0];e.ta
   catch(err){toast(err&&err.api?err.api:"⚠️ לא הצלחתי לקרוא את התמונה")}finally{L.firstChild.textContent=old}});
 $("#hExp").addEventListener("click",()=>{$('.tabs [data-tab="exp"]').click()});
 
+/* ---------- ניהול כינויים בהגדרות ---------- */
+let AL_SEL=null;
+function renderAliases(){const el=$("#aliasList");if(!el)return;const A=aliases(),ks=Object.keys(A).sort();
+  el.innerHTML=ks.length?ks.map(k=>`<div class="li"><span class="nm">🗣️ "${esc(A[k].p)}"<small>= ${esc(A[k].name)}</small></span><button class="btn pink small" data-aldel="${esc(k)}" aria-label="מחק">🗑️</button></div>`).join("")
+    :'<div class="empty" style="padding:10px">עוד לא לימדת שמות. בהקראה – כשתבחר מוצר אחר ממה ששמעתי, אזכור את זה לבד 🧠</div>';
+  const c=$("#aliasCard summary h2");if(c)c.textContent=`🧠 שמות שלימדתי את האפליקציה${ks.length?" ("+ks.length+")":""}`}
+$("#aliasList").addEventListener("click",async e=>{const b=e.target.closest("[data-aldel]");if(!b)return;const a=aliases()[b.dataset.aldel];
+  if(a&&await ask(`לשכוח ש"${a.p}" = ${a.name}?`,"🗑️ שכח")){aliasDel(b.dataset.aldel);renderAliases()}});
+attachAC($("#alPr"),(x,inp)=>{inp.value=x.name;AL_SEL=x});$("#alPr").addEventListener("input",()=>{AL_SEL=null});
+$("#alSave").addEventListener("click",()=>{const ph=$("#alPh").value.trim();if(!ph)return toast("כתוב את השם שאתה אומר");
+  const pr=AL_SEL&&AL_SEL.name===$("#alPr").value?AL_SEL:($("#alPr").value.trim()?{name:$("#alPr").value.trim(),bc:""}:null);if(!pr)return toast("בחר את המוצר");
+  if(!aliasSave(ph,pr))return toast("השם זהה לשם המוצר");$("#alPh").value="";$("#alPr").value="";AL_SEL=null;renderAliases();toast(`🧠 למדתי: "${ph}" = ${pr.name}`)});
+
 /* ---------- סיכום חודשי ---------- */
 const HMON=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const ymName=ym=>HMON[+ym.slice(5,7)-1]+" "+ym.slice(0,4);
@@ -2186,7 +2237,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-164043";
+const APP_VER="20261218-171031";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
