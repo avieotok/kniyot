@@ -202,6 +202,12 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 .exi .nm{flex:1;min-width:0}.exi .nm b{display:block;font-size:17px}.exi .nm small{font-size:14px;font-weight:700}
 .exi.x0{border-color:#e63946;background:var(--nabg)}.exi.x1{border-color:#ff7a1a}.exi.x2{border-color:#ffd23f}
 .exi .act{display:flex;gap:6px}.exi .act button{width:44px;height:44px;border-radius:50%;border:0;font-size:20px;cursor:pointer;background:var(--soft)}
+.plchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.plchips button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:6px 11px;min-height:40px;font:700 14px inherit;font-family:inherit;cursor:pointer}
+.plchips button.on{background:#14a89b;border-color:#14a89b;color:#fff}
+.plsum{border-radius:18px;padding:14px;background:light-dark(#e8fbf3,#173a30);border:3px solid #14a89b;text-align:center;margin:8px 0 6px}.plsum b{font-size:26px;display:block}
+.plst{margin-top:14px;border-radius:16px;background:var(--soft);padding:10px 12px}.plst h3{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px}
+.plit{display:flex;justify-content:space-between;gap:8px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}.plit:last-child{border-bottom:0}.plit small{color:var(--muted)}
+.attag{display:inline-block;margin-top:3px;background:light-dark(#e6f4ff,#18304d);color:light-dark(#1b5fb5,#9cc8ff);border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700}
 .minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .mini{position:relative;border:0;border-radius:18px;background:var(--card);box-shadow:0 4px 14px rgba(131,56,236,.12);padding:10px 4px;min-height:74px;font:700 14px/1.2 inherit;font-family:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .mini i{font-style:normal;font-size:26px}.mini:active{transform:scale(.96)}
@@ -216,6 +222,7 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 .br{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.br:last-of-type{border-bottom:0}
 .br .nm{flex:1 1 150px}.br small{display:block;color:var(--muted);font-size:14px}.br .nv{display:flex;gap:6px}.br .nv .btn,.brbox .row .btn{flex:none}
 .pimg{text-align:center;margin:10px 0}.pimg img{max-width:100%;max-height:190px;object-fit:contain;border-radius:16px;background:#fff;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.pimg img{visibility:hidden}.pimg.ok img{visibility:visible}.pimg.th:not(.ok) img{width:0!important;padding:0!important;box-shadow:none}
 .pimg .noimg{display:none;font-size:14px}.pimg.fail .noimg{display:inline-block}.pimg.th{margin:0;flex:none}.pimg.th img{width:60px;height:60px;padding:2px;border-radius:10px}.pimg.th.fail{display:none}
 .status{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
 @media(max-width:600px){.tbl{font-size:14px}.bar .n{width:84px;font-size:13px}.bar .v{width:78px;font-size:13px}header.top h1{font-size:20px}}
@@ -310,6 +317,7 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
         <label id="shopWrap" class="hide" style="flex:3;min-width:170px;font-size:14px;color:var(--muted);font-weight:600">🏪 אני קונה ב־<select id="shopAt"></select></label>
         <label style="flex:2;min-width:130px;font-size:14px;color:var(--muted);font-weight:600">📍 עיר<span style="display:flex;gap:6px"><input id="shopCity" placeholder="למשל: תל אביב" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="gpsBtn" class="btn small" title="העיר שבה אני נמצא עכשיו" aria-label="העיר שבה אני נמצא עכשיו (GPS)" style="flex:none;background:linear-gradient(135deg,#3a86ff,#8338ec);width:46px;height:46px;min-height:46px;min-width:46px;padding:0;border-radius:50%;font-size:20px">🎯</button></span></label>
       </div>
+      <button class="btn" id="planBtn" type="button" style="width:100%;margin-top:12px;font-size:17px;background:linear-gradient(120deg,#14a89b,#3a86ff);color:#fff">🧭 הכי זול – לחלק בין כמה רשתות</button>
       <button class="btn" id="smBtn" type="button" style="width:100%;margin-top:12px;font-size:17px;background:linear-gradient(120deg,#ff9f1c,#ff5d8f);color:#fff">🚶 אני בסופר – מצב קנייה</button>
       <div id="branchBox"></div>
       <div id="liSum"></div>
@@ -507,7 +515,7 @@ const chip=c=>`<span class="chip" style="background:${CATS[c]||"#999"}22;color:$
 const toast=t=>{try{if(LIVE&&$("#lastScan"))return}catch(e){}document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
 let IMG_NEXT=null;
 const imgOk=bc=>/^\d{8,14}$/.test(String(bc||""));
-const imgHtml=(bc,thumb)=>imgOk(bc)?`<div class="pimg${thumb?" th":""}"><img alt="תמונת המוצר" data-bc="${esc(bc)}" data-s="0" src="https://img.rami-levy.co.il/product/${esc(bc)}/${thumb?"small":"large"}.jpg" onerror="imgNext(this)" onload="this.parentElement.classList.add('ok')">${thumb?"":`<a class="noimg" href="https://www.google.com/search?tbm=isch&q=${esc(bc)}" target="_blank" rel="noopener">🖼️ אין תמונה – חפש בגוגל</a>`}</div>`:"";
+const imgHtml=(bc,thumb)=>imgOk(bc)?`<div class="pimg${thumb?" th":""}"><img alt="" data-bc="${esc(bc)}" data-s="0" src="https://img.rami-levy.co.il/product/${esc(bc)}/${thumb?"small":"large"}.jpg" onerror="imgNext(this)" onload="this.parentElement.classList.add('ok')">${thumb?"":`<a class="noimg" href="https://www.google.com/search?tbm=isch&q=${esc(bc)}" target="_blank" rel="noopener">🖼️ אין תמונה – חפש בגוגל</a>`}</div>`:"";
 window.imgNext=async function(im){const bc=im.dataset.bc,s=+im.dataset.s;im.dataset.s=s+1;
   if(s===0){try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(bc)}.json?fields=image_front_url,image_url`);const j=r.ok?await r.json():null;
     const u=j&&j.product&&(j.product.image_front_url||j.product.image_url);if(u){im.src=u;return}}catch(e){}}
@@ -1202,7 +1210,7 @@ function renderList(){
     if(ci>=0&&P.here!=null&&P.best){hereSum+=P.here*q;bestSum+=P.best.p*q}
     let sub="";
     const na=ci>=0&&P.here==null?naInfo(x):null;if(na)naList.push(x.name);
-    let pro="";if(!MS&&x.bc){const pa=ci>=0?promoAt(x.bc,CFG.shopAt):promosFor(x.bc);if(pa.length)pro=`<div class="promo sm">${promoLine(pa[0],ci<0)}${pa.length>1?` <small>+${pa.length-1}</small>`:""}</div>`}
+    let pro=x.at&&!x.done?`<span class="attag">🧭 ${esc(planName(x.at))}</span> `:"";if(!MS&&x.bc){const pa=ci>=0?promoAt(x.bc,CFG.shopAt):promosFor(x.bc);if(pa.length)pro+=`<div class="promo sm">${promoLine(pa[0],ci<0)}${pa.length>1?` <small>+${pa.length-1}</small>`:""}</div>`}
     if(MS){sub=P.here!=null?`${money(P.here)} ${esc(bIn(MS.name))} <button class="mypb" data-myp="${esc(x.id)}">✏️</button>`+(P.best&&P.best.p<P.here-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(short(P.best.chain))}</span>`:""):`<button class="btn small" data-myp="${esc(x.id)}" style="margin-top:4px;background:#ffd23f;color:#2b1030">✏️ הזן מחיר ${esc(bIn(MS.name))}</button>${x.price?` · אחרון: ${money(x.price)}`:""}`}
     else if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:na?`<span class="up">⚠️ לא נמכר ב${esc(cname)}</span>`+(na.others.length?` · יש רק ב${na.others.map(esc).join(", ")}`:" · לא נמצא באף רשת במאגר")+`<br><button class="btn small" data-alt="${esc(x.id)}" style="margin-top:6px;background:#14a89b">🔄 הצע תחליף ב${esc(cname)}</button>`:(x.price?`מחיר אחרון: ${money(x.price)}`:"")}
     else if(x.price)sub=`מחיר אחרון: ${money(x.price)}`+(P.best&&P.best.p<x.price-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
@@ -2082,23 +2090,30 @@ function wakeOff(){try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!$("#shopMode").classList.contains("hide"))wakeOn()});
 function shopModeOpen(){if(!LIST.length)return toast("הרשימה ריקה – הוסף קודם מוצרים");$("#shopMode").classList.remove("hide");document.body.style.overflow="hidden";wakeOn();renderShopMode()}
 function shopModeClose(){$("#shopMode").classList.add("hide");document.body.style.overflow="";wakeOff();renderList()}
+let SM_AT=null;
 function renderShopMode(){const el=$("#shopMode");if(el.classList.contains("hide"))return;const MS=myStore(CFG.shopAt);
-  const left=LIST.filter(x=>!x.done),done=LIST.filter(x=>x.done),n=LIST.length,cart=done.reduce((s,x)=>s+listPriceAt(x)*qOf(x),0);
+  const ATS=[...new Set(LIST.map(x=>x.at).filter(Boolean))];if(SM_AT&&SM_AT!=="*"&&!ATS.includes(SM_AT))SM_AT=null;
+  if(SM_AT==null)SM_AT=ATS.includes(CFG.shopAt)?CFG.shopAt:"*";
+  const inAt=x=>!ATS.length||SM_AT==="*"||x.at===SM_AT||!x.at;
+  const left=LIST.filter(x=>!x.done&&inAt(x)),done=LIST.filter(x=>x.done),n=LIST.length,cart=done.reduce((s,x)=>s+smPrice(x)*qOf(x),0);
   const G={};left.forEach(x=>{const d=deptOf(x);(G[d]=G[d]||[]).push(x)});
-  const row=x=>`<div class="smit${x.done?" dn":""}" data-smt="${esc(x.id)}"><span class="ck" data-smck="1" role="checkbox" aria-checked="${x.done}" aria-label="בעגלה">${x.done?"✓":""}</span>${imgHtml(x.bc,1)}<span class="nm">${esc(x.name)}${listPriceAt(x)?`<small>${money(listPriceAt(x))}${isKg(x)?" לק״ג":""}</small>`:""}</span><span class="q">${isKg(x)?fq(qOf(x))+" ק״ג":"× "+qOf(x)}</span></div>`;
+  const row=x=>`<div class="smit${x.done?" dn":""}" data-smt="${esc(x.id)}"><span class="ck" data-smck="1" role="checkbox" aria-checked="${x.done}" aria-label="בעגלה">${x.done?"✓":""}</span>${imgHtml(x.bc,1)}<span class="nm">${esc(x.name)}${smPrice(x)?`<small>${money(smPrice(x))}${isKg(x)?" לק״ג":""}${x.at&&SM_AT==="*"?" · 🧭 "+esc(planName(x.at)):""}</small>`:""}</span><span class="q">${isKg(x)?fq(qOf(x))+" ק״ג":"× "+qOf(x)}</span></div>`;
   const where=MS?MS.name:CFG.shopAt?short(CFG.shopAt):"";
-  el.innerHTML=`<div class="smh"><div class="top"><h2>🚶 ${where?"קונה ב"+esc(where):"מצב קנייה"}</h2><button class="tb" id="smX" type="button" aria-label="יציאה ממצב קנייה">✖ יציאה</button></div>
+  const atBar=ATS.length?`<div class="plchips" style="margin:8px 0 0">`+[["*","🧾 הכול"]].concat(ATS.map(a=>[a,"🏪 "+planName(a)])).map(([a,n])=>`<button data-smat="${esc(a)}" class="${SM_AT===a?"on":""}">${esc(n)} (${LIST.filter(x=>!x.done&&(a==="*"||x.at===a)).length})</button>`).join("")+`</div>`:"";
+  el.innerHTML=`<div class="smh"><div class="top"><h2>🚶 ${ATS.length&&SM_AT!=="*"?"קונה ב"+esc(planName(SM_AT)):where?"קונה ב"+esc(where):"מצב קנייה"}</h2><button class="tb" id="smX" type="button" aria-label="יציאה ממצב קנייה">✖ יציאה</button></div>
     <div class="smbar"><div style="width:${n?done.length/n*100:0}%"></div></div>
-    <div class="stat"><span>✅ ${done.length} מתוך ${n}</span><span>🛒 ${money(cart)}</span></div></div>
+    <div class="stat"><span>✅ ${done.length} מתוך ${n}</span><span>🛒 ${money(cart)}</span></div>${atBar}</div>
     ${left.length?DEPT_ORDER.filter(d=>G[d]).map(d=>`<div class="smsec"><i style="background:${CATS[d]||"#999"}"></i>${DEPT_ICON[d]} ${esc(d)} <small style="color:var(--muted);font-weight:600">(${G[d].length})</small></div>`+G[d].map(row).join("")).join("")
-      :`<div class="smdone">🎉 כל הכבוד – הכול בעגלה!<br><button class="btn green" id="smFin" style="width:100%;margin-top:14px;font-size:19px">✅ סיימתי קנייה</button></div>`}
+      :(()=>{const rest=LIST.filter(x=>!x.done&&!inAt(x)),nx=[...new Set(rest.map(x=>x.at))][0];
+      return rest.length?`<div class="smdone">✅ סיימת ב${esc(planName(SM_AT))}!<br><span style="font-size:17px">נשארו ${rest.length} מוצרים ב${esc(planName(nx))}</span><br><button class="btn" data-smat="${esc(nx)}" style="width:100%;margin-top:14px;font-size:19px;background:#3a86ff;color:#fff">➡️ עוברים ל${esc(planName(nx))}</button></div>`
+      :`<div class="smdone">🎉 כל הכבוד – הכול בעגלה!<br><button class="btn green" id="smFin" style="width:100%;margin-top:14px;font-size:19px">✅ סיימתי קנייה</button></div>`})()}
     ${done.length?`<div class="smsec" style="margin-top:22px">✅ בעגלה (${done.length}) <small style="color:var(--muted);font-weight:600">· לחיצה מחזירה</small></div>`+done.map(row).join(""):""}
     <div style="margin:18px 12px"><div class="acwrap"><input id="smAdd" placeholder="➕ שכחתי משהו? כתוב כאן…" autocomplete="off" style="font-size:17px"></div></div>`;
   $("#smX").onclick=shopModeClose;if($("#smFin"))$("#smFin").onclick=()=>{shopModeClose();$("#liClear").click()};
   attachAC($("#smAdd"),(x,inp)=>{inp.value="";listAddItem(x);renderShopMode()},{chain:true});
   $("#smAdd").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.value.trim()){addToList(e.target.value.trim(),"");putList();renderShopMode()}})}
 function smToggle(x){x.done=!x.done;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}putList();renderShopMode()}
-function smCard(x){const MS=myStore(CFG.shopAt),p=listPriceAt(x),pr=x.bc&&!MS?(CFG.shopAt?promoAt(x.bc,CFG.shopAt):promosFor(x.bc)):[];
+function smCard(x){const MS=myStore(CFG.shopAt),p=smPrice(x),pr=x.bc&&!MS?(CFG.shopAt?promoAt(x.bc,CFG.shopAt):promosFor(x.bc)):[];
   IMG_NEXT=imgOk(x.bc)?x.bc:null;
   openModal(`<h2 style="margin:0;text-align:center;font-size:22px">${esc(x.name)}</h2>
     ${imgOk(x.bc)?"":`<div class="pimg fail"><a class="noimg" style="display:inline-block;font-size:16px" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(x.name)}" target="_blank" rel="noopener">🖼️ הצג תמונות של "${esc(x.name)}" בגוגל</a></div>`}
@@ -2109,7 +2124,7 @@ function smCard(x){const MS=myStore(CFG.shopAt),p=listPriceAt(x),pr=x.bc&&!MS?(C
     <button class="btn ${x.done?"gray":"green"}" id="smcT" style="width:100%;margin-top:12px;font-size:20px;min-height:60px">${x.done?"↩️ החזר לרשימה":"✅ שמתי בעגלה"}</button>
     <button class="btn gray" data-close style="width:100%;margin-top:8px">סגור</button>`);
   $("#smcT").onclick=()=>{closeModal();smToggle(x)}}
-$("#shopMode").addEventListener("click",e=>{const r=e.target.closest("[data-smt]");if(!r)return;const x=LIST.find(i=>i.id===r.dataset.smt);if(!x)return;
+$("#shopMode").addEventListener("click",e=>{const at=e.target.closest("[data-smat]");if(at){SM_AT=at.dataset.smat;renderShopMode();return}const r=e.target.closest("[data-smt]");if(!r)return;const x=LIST.find(i=>i.id===r.dataset.smt);if(!x)return;
   if(e.target.closest("[data-smck]"))smToggle(x);else smCard(x)});
 $("#smBtn").addEventListener("click",shopModeOpen);
 
@@ -2190,6 +2205,66 @@ function docModal(){const ok=aiOK();
   $("#docCam").onchange=onImg;$("#docImg").onchange=onImg;
   $("#docPaste").onclick=async()=>{try{$("#docTxt").value=await navigator.clipboard.readText()}catch(e){toast("לחץ לחיצה ארוכה בתיבה ← הדבק")}};
   $("#docGo").onclick=()=>{const t=cleanListText($("#docTxt").value);if(!t)return toast("הדבק או כתוב רשימה");voiceConfirm(t,{doc:true})}}
+
+/* ---------- תכנון קנייה זולה בין כמה רשתות ---------- */
+function planOpts(){const O=[];if(PDB)PDB.chains.forEach((c,i)=>O.push({id:c,name:short(c),ci:i}));(CFG.myStores||[]).forEach(m=>O.push({id:"my:"+m.id,name:"🏠 "+m.name,sid:m.id}));return O}
+function smPrice(x){if(x.at){const o=planOpts().find(z=>z.id===x.at);if(o){const p=optPrice(o,x);if(p!=null)return p}}return listPriceAt(x)}
+const planName=id=>{if(isMy(id)){const m=myStore(id);return m?m.name:"חנות"}return short(id)};
+function optPrice(o,x){if(o.sid)return myPrice(o.sid,x);const v=pdbRow(x.bc);return v&&v[1][o.ci]!=null?v[1][o.ci]:null}
+function planCompute(sel,maxK,minSave){const L=LIST.filter(x=>!x.done),O=planOpts().filter(o=>sel.includes(o.id));
+  const P=L.map(x=>O.map(o=>{const p=optPrice(o,x);return p==null?null:p*qOf(x)}));
+  const any=P.map(r=>r.some(v=>v!=null));
+  const score=sub=>{let cost=0,miss=0;P.forEach((r,i)=>{if(!any[i])return;let m=null;sub.forEach(j=>{if(r[j]!=null&&(m==null||r[j]<m))m=r[j]});if(m==null)miss++;else cost+=m});return {sub,cost,miss}};
+  const best=[];const combos=(k,st,acc)=>{if(acc.length===k){const sc=score(acc.slice());if(!best[k]||sc.miss<best[k].miss||(sc.miss===best[k].miss&&sc.cost<best[k].cost))best[k]=sc;return}for(let j=st;j<O.length;j++){acc.push(j);combos(k,j+1,acc);acc.pop()}};
+  for(let k=1;k<=Math.min(maxK,O.length);k++)combos(k,0,[]);
+  let cur=best[1];for(let k=2;k<best.length;k++){const b=best[k];if(b&&(b.miss<cur.miss||(b.miss===cur.miss&&cur.cost-b.cost>=minSave)))cur=b}
+  if(!cur)return null;
+  const asg=L.map((x,i)=>{let bj=null;cur.sub.forEach(j=>{if(P[i][j]!=null&&(bj==null||P[i][j]<P[i][bj]))bj=j});return bj});
+  const singles=O.map((o,j)=>{let c=0,m=0;P.forEach((r,i)=>{if(!any[i])return;if(r[j]==null)m++;else c+=r[j]});return {o,cost:c,miss:m}}).sort((a,b)=>a.miss-b.miss||a.cost-b.cost);
+  return {L,O,P,cur,asg,singles,any}}
+function planModal(){if(!LIST.some(x=>!x.done))return toast("הרשימה ריקה – הוסף קודם מוצרים");const all=planOpts();if(!all.length)return toast("אין מחירי רשתות – לחץ 🔄 עדכן מחירים");
+  let sel=(CFG.planSel||[]).filter(id=>all.some(o=>o.id===id));if(!sel.length)sel=all.map(o=>o.id);
+  let maxK=CFG.planMax||2,minSave=CFG.planMin!=null?CFG.planMin:10,ov={};
+  const draw=()=>{const R=planCompute(sel,maxK,minSave);
+    let body="";
+    if(R){const A=R.L.map((x,i)=>{const o=ov[x.id]!=null?R.O.findIndex(z=>z.id===ov[x.id]):R.asg[i];return o==null||o<0?null:o});
+      const G={},none=[];R.L.forEach((x,i)=>{const j=A[i];if(j==null)none.push(x);else (G[j]=G[j]||[]).push({x,p:R.P[i][j]})});
+      const tot=Object.values(G).flat().reduce((s,e)=>s+e.p,0),s1=R.singles[0],save=s1&&s1.miss===0?s1.cost-tot:null;
+      const city=(CFG.shopCity||"").trim();
+      body=`<div class="plsum">💰 הסכום בתכנית<b>${money(tot)}</b>${save!=null&&save>0.5?`🎉 חוסך <b style="display:inline;font-size:18px">${money(save)}</b> לעומת הכול ב${esc(s1.o.name)} (${money(s1.cost)})`:s1?`הכי זול ברשת אחת: ${esc(s1.o.name)} ${money(s1.cost)}`:""}</div>`+
+        Object.keys(G).sort((a,b)=>G[b].length-G[a].length).map(j=>{const o=R.O[j],E=G[j],st=E.reduce((s,e)=>s+e.p,0);
+          return `<div class="plst"><h3><span>🏪 ${esc(o.name)} <small style="color:var(--muted);font-weight:600">· ${E.length} מוצרים</small></span><b>${money(st)}</b></h3>
+            ${E.map(e=>`<div class="plit" data-pmv="${esc(e.x.id)}"><span>${esc(e.x.name)}${qOf(e.x)!=1?` <small>× ${isKg(e.x)?fq(qOf(e.x))+" ק״ג":qOf(e.x)}</small>`:""}${ov[e.x.id]?' <small>✋</small>':""}</span><b>${money(e.p)}</b></div>`).join("")}
+            <div class="row" style="gap:6px;margin-top:6px">${city?navBtns(o.name.replace("🏠 ","")+" "+city):""}<button class="btn wa small" data-pwa="${j}">💬 שלח</button></div></div>`}).join("")+
+        (none.length?`<div class="plst"><h3><span>❓ אין מחיר ברשתות שבחרת</span><small>${none.length}</small></h3>${none.map(x=>`<div class="plit" data-pmv="${esc(x.id)}"><span>${esc(x.name)}</span><small>קנה איפה שנוח</small></div>`).join("")}</div>`:"");
+      draw.G=G;draw.R=R;draw.none=none}
+    openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🧭 הכי זול – כמה רשתות</h2><button class="btn gray small" data-close>✖</button></div>
+      <div style="margin-top:8px;font-weight:700;font-size:15px">🏪 באילו רשתות אני מוכן לקנות?</div>
+      <div class="plchips">${all.map(o=>`<button data-psel="${esc(o.id)}" class="${sel.includes(o.id)?"on":""}">${esc(o.name)}</button>`).join("")}</div>
+      <div style="font-weight:700;font-size:15px">🚗 עד כמה רשתות לעבור?</div>
+      <div class="plchips">${[1,2,3].map(k=>`<button data-pmax="${k}" class="${k===maxK?"on":""}">${k===1?"רשת אחת":k+" רשתות"}</button>`).join("")}</div>
+      <div style="font-weight:700;font-size:15px">⚖️ להוסיף עוד רשת רק אם חוסכים לפחות</div>
+      <div class="plchips">${[0,10,20,50].map(v=>`<button data-pmin="${v}" class="${v===minSave?"on":""}">${v?"₪"+v:"כל חיסכון"}</button>`).join("")}</div>
+      ${R?body:'<div class="empty">בחר לפחות רשת אחת</div>'}
+      <p style="font-size:13px;color:var(--muted);margin:10px 0 0">👆 לחיצה על מוצר – להעביר אותו לרשת אחרת. המחירים לפי הסניפים שבמאגר.</p>
+      <button class="btn green" id="plSave" style="width:100%;margin-top:10px;font-size:18px" ${R?"":"disabled"}>✅ שמור את התכנית ברשימה</button>
+      ${LIST.some(x=>x.at)?'<button class="btn gray" id="plClear" style="width:100%;margin-top:8px">🧹 בטל תכנית קודמת</button>':""}`);
+    $$("#modalBox [data-psel]").forEach(b=>b.onclick=()=>{const id=b.dataset.psel;sel=sel.includes(id)?sel.filter(x=>x!==id):sel.concat(id);CFG.planSel=sel;putCfg();draw()});
+    $$("#modalBox [data-pmax]").forEach(b=>b.onclick=()=>{maxK=+b.dataset.pmax;CFG.planMax=maxK;putCfg();draw()});
+    $$("#modalBox [data-pmin]").forEach(b=>b.onclick=()=>{minSave=+b.dataset.pmin;CFG.planMin=minSave;putCfg();draw()});
+    $$("#modalBox [data-pmv]").forEach(el=>el.onclick=()=>{const R=draw.R,x=R.L.find(i=>i.id===el.dataset.pmv),i=R.L.indexOf(x);
+      const ops=R.O.map((o,j)=>({o,p:R.P[i][j]})).filter(e=>e.p!=null).sort((a,b)=>a.p-b.p);
+      if(!ops.length)return toast("אין למוצר הזה מחיר ברשתות שבחרת");
+      openModal(`<h2 style="margin-top:0">🔄 איפה לקנות?</h2><p style="margin:0 0 8px;font-weight:700">${esc(x.name)}</p>`+ops.map((e,k)=>`<button class="btn gray" data-pto="${esc(e.o.id)}" style="width:100%;margin-bottom:6px;justify-content:space-between"><span>${k===0?"🏆 ":""}${esc(e.o.name)}</span><b>${money(e.p)}</b></button>`).join("")+`<button class="btn gray" id="ptBack" style="width:100%">חזרה</button>`);
+      $$("#modalBox [data-pto]").forEach(b=>b.onclick=()=>{ov[x.id]=b.dataset.pto;draw()});$("#ptBack").onclick=draw});
+    $$("#modalBox [data-pwa]").forEach(b=>b.onclick=()=>{const o=draw.R.O[+b.dataset.pwa],E=draw.G[b.dataset.pwa];
+      const t=`🛒 לקנות ב${o.name.replace("🏠 ","")}:\n`+E.map(e=>`• ${e.x.name}${qOf(e.x)!=1?` × ${isKg(e.x)?fq(qOf(e.x))+" ק״ג":qOf(e.x)}`:""} – ${money(e.p)}`).join("\n")+`\n\n💰 סה״כ: ${money(E.reduce((s,e)=>s+e.p,0))}`;
+      if(navigator.share)navigator.share({text:t}).catch(()=>{});else open("https://wa.me/?text="+encodeURIComponent(t),"_blank")});
+    if($("#plSave"))$("#plSave").onclick=()=>{const R=draw.R;if(!R)return;R.L.forEach((x,i)=>{const j=ov[x.id]!=null?R.O.findIndex(z=>z.id===ov[x.id]):R.asg[i];x.at=j==null||j<0?"":R.O[j].id});
+      putList();closeModal();const n=new Set(R.L.map(x=>x.at).filter(Boolean)).size;toast(`✅ התכנית נשמרה – ${n} ${n===1?"רשת":"רשתות"}. במצב סופר תוכל לבחור באיזו רשת אתה`)};
+    if($("#plClear"))$("#plClear").onclick=()=>{LIST.forEach(x=>delete x.at);putList();toast("🧹 התכנית בוטלה");draw()}};
+  draw()}
+$("#planBtn").addEventListener("click",planModal);
 
 /* ---------- סיכום חודשי ---------- */
 const HMON=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -2296,7 +2371,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-185641";
+const APP_VER="20261218-190122";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
