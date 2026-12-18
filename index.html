@@ -136,9 +136,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .vtxt{min-height:64px;background:var(--soft);border-radius:14px;padding:12px;font-size:20px;font-weight:700;line-height:1.5;text-align:center}.vtxt .int{color:var(--muted);font-weight:500}
 .vrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.vrow input[type=checkbox]{width:26px;height:26px;flex:none}
 .vrow .nm{flex:1;min-width:0;cursor:pointer}.vrow .nm b{display:block;font-size:17px}.vrow .nm small{color:var(--muted);font-size:13px}.vrow.off{opacity:.45}
+.vmic.paused{background:linear-gradient(135deg,#3a86ff,#8338ec);animation:none}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:center}.vcl{width:100%;text-align:center;font-size:14px;font-weight:700;color:var(--muted)}
+.vc{background:light-dark(#e8fbf3,#173a30);border:2px solid #14a89b;border-radius:14px;padding:4px 10px;font-size:16px;font-weight:700}
 .vkbsteps{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:16px;line-height:1.9}.vkbsteps b{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#ff5d8f;color:#fff;align-items:center;justify-content:center;font-size:14px;margin-inline-end:6px}
-.vch{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.vch em{width:100%;font-style:normal;font-size:13px;font-weight:700;color:#e8890c}
-.vch button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:5px 9px;font:600 13px/1.3 inherit;font-family:inherit;cursor:pointer;text-align:start;max-width:100%}
+.vrow{flex-wrap:wrap}.vch{order:9;width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-top:2px;padding:2px 0 4px;scrollbar-width:none}.vch::-webkit-scrollbar{display:none}
+.vch em{flex:none;align-self:center;font-style:normal;font-size:13px;font-weight:700;color:#e8890c}
+.vch button{flex:none;max-width:150px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:4px 9px;font:600 13px/1.3 inherit;font-family:inherit;cursor:pointer;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vch button:active{background:var(--soft)}
 .eqbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.eqbtns .btn{width:100%;min-height:50px;padding:8px 4px;font-size:15px;white-space:nowrap}
 #findBox.hide{display:none!important}
@@ -1796,24 +1800,42 @@ const KGW=/^(קילו|קילוגרם|קג|ק"ג|ק״ג|קילוגרמים)$/,GRW
 const numOf=w=>{if(/^\d+([.,]\d+)?$/.test(w))return +w.replace(",",".");return NUMW[w]!=null?NUMW[w]:null};
 const stripVav=w=>w.length>2&&w[0]==="ו"?w.slice(1):w;
 function buyCount(){const c={};allLines().forEach(l=>{if(l.bc)c[l.bc]=(c[l.bc]||0)+1});return c}
-function vMatch(phrase,strict){const r=acSearch(phrase,30,{chain:true});const n=norm(phrase),ws=n.split(" ");
-  const m=r.filter(x=>x.n.includes(n)||(!strict&&ws.every(w=>x.n.split(" ").some(t=>t.startsWith(w)))));const C=buyCount();
+const vStem=w=>w.length>=4?w.replace(/(יות|ות|ים|ה|י)$/,""):w;
+function vMatch(phrase,strict){const n=norm(phrase),ws=n.split(" ");let r=acSearch(phrase,60,{chain:true});
+  if(r.length<3){const st=ws.map(vStem).join(" ");if(st!==n){const seen=new Set(r.map(x=>x.bc));r=r.concat(acSearch(st,60,{chain:true}).filter(x=>!seen.has(x.bc)))}}
+  const tm=(t,w)=>t===w||(w.length>=3&&t.startsWith(w))||(w.length>=4&&t.startsWith(vStem(w))&&t.length<=w.length+1)||(t.length>3&&w.length>=3&&w.startsWith(t.slice(0,-1))&&Math.abs(t.length-w.length)<=2);
+  const m=r.filter(x=>{const t=x.n.split(" ");return ws.every(w=>t.some(z=>tm(z,w)))});const C=buyCount();
   const rk=x=>{const t=x.n.split(" ");return (ws.every(w=>t.includes(w))?0:10)+(x.n.startsWith(n)?0:3)+x.n.length/40};
-  return m.sort((a,b)=>(b.mine?1:0)-(a.mine?1:0)||(C[b.bc]||0)-(C[a.bc]||0)||rk(a)-rk(b)).slice(0,12)}
+  return m.sort((a,b)=>(mineOK(b,phrase)?1:0)-(mineOK(a,phrase)?1:0)||(mineOK(a,phrase)?(C[b.bc]||0)-(C[a.bc]||0):0)||rk(a)-rk(b)).slice(0,12)}
+function mineOK(x,h){if(!x||!x.mine)return false;const n=norm(h),w=n.split(" ")[0];return x.n===n||x.n.startsWith(n)||((hIdx().head[w]||0)<5&&x.n.includes(n))}
+function vPick(h,m){const n=norm(h);return m.find(x=>mineOK(x,h))||m.find(x=>x.n===n)||null}
+let HIDX=null,HKEY="";
+function hIdx(){const k=(PDB?PDB.v+PDB.t:"")+"|"+RECS.length;if(HIDX&&HKEY===k)return HIDX;HKEY=k;
+  const names=[],head={},tok={};if(PDB)for(const b in PDB.items)names.push(norm(PDB.items[b][0]));
+  const mine=Object.values(knownProducts()).map(l=>norm(l.name));names.push(...mine);
+  names.forEach(n=>{const t=n.split(" ");head[t[0]]=(head[t[0]]||0)+1;new Set(t).forEach(x=>tok[x]=(tok[x]||0)+1)});
+  return HIDX={names,head,tok,mine}}
+const vStarts=ph=>{const I=hIdx(),p=ph+" ";let c=0;for(const n of I.names)if(n===ph||n.startsWith(p))c++;return c};
+function vMerge(ph,nx){const I=hIdx(),h=I.head[nx]||0,full=ph+" "+nx;
+  if(I.mine.some(n=>n===full||n.startsWith(full+" ")))return true;
+  if(h===0)return (I.tok[nx]||0)>0;
+  const s=vStarts(full);return s>=3&&s/h>=0.3}
+const UNW2=/^(יחידות|יחידה|יח|חבילות|חבילה|בקבוקי|בקבוקים|קופסאות|קופסת|פחיות|פחית|מארזים|מארז|מארזי|קרטון|קרטוני|שישיית|שישייה|שישיה|של)$/;
+function vWord(w){const I=hIdx();w=w.replace(/^["'׳״]+|["'׳״]+$/g,"");
+  if(w.length>2&&w[0]==="ו"){const s=w.slice(1);if(numOf(s)!=null||KGW.test(s)||GRW.test(s)||UNW2.test(s)||s==="חצי"||(I.head[s]||0)>0||((I.tok[s]||0)>0&&!(I.tok[w]>0)))return s}
+  return w}
+const VFILL=/^(תביא|תביאי|תקנה|תקני|תוסיף|תוסיפי|תרשום|תרשמי|לי|לנו|אני|צריך|צריכה|צריכים|לקנות|קנה|קני|תקנו|בבקשה|גם|ועוד|עוד|תודה|אה|אמ|אממ|נו|טוב|אוקיי|יאללה|רשימה|הרשימה|קניות)$/;
 function vParseLocal(text){const out=[];
-  String(text).replace(/[״"]/g,'"').split(/[,،.\n;]+|\s+(?:וגם|ואז|פלוס|גם)\s+/).forEach(chunk=>{
-    let w=chunk.trim().split(/\s+/).filter(Boolean);let i=0;
-    while(i<w.length){let q=null,kg=false,j=i;
-      const a=stripVav(w[j]);if(numOf(w[j])!=null||numOf(a)!=null){q=numOf(w[j])!=null?numOf(w[j]):numOf(a);j++;
-        if(w[j]&&(w[j]==="וחצי")){q+=0.5;j++}}
-      if(w[j]&&(KGW.test(w[j])||GRW.test(w[j]))){kg=true;if(GRW.test(w[j]))q=(q||1)/1000;j++;if(q==null)q=1;if(w[j]==="וחצי"){q+=0.5;j++}}
-      while(w[j]&&UNW.test(w[j]))j++;
-      if(j>=w.length)break;
-      let best=null;for(let L=Math.min(4,w.length-j);L>=1;L--){let ph=w.slice(j,j+L);
-        {const m=vMatch(ph.join(" "),L>1);if(m.length){best={L,ph:ph.join(" "),m:L>1?m:vMatch(ph.join(" "))};break}
-          const ph2=[stripVav(ph[0])].concat(ph.slice(1)).join(" ");if(ph2!==ph.join(" ")){const m2=vMatch(ph2,L>1);if(m2.length){best={L,ph:ph2,m:L>1?m2:vMatch(ph2)};break}}}}
-      if(!best)best={L:1,ph:stripVav(w[j]),m:[]};
-      out.push({heard:best.ph,q,kg,m:best.m});i=j+best.L}});
+  String(text).replace(/[״"]/g,'"').split(/[,،.\n;!?]+|\s+(?:וגם|ואז|פלוס|גם|ועוד)\s+/).forEach(chunk=>{
+    const w=chunk.trim().split(/\s+/).filter(Boolean).map(vWord).filter(x=>x&&!VFILL.test(x));let i=0;
+    while(i<w.length){let q=null,kg=false;
+      if(numOf(w[i])!=null){q=numOf(w[i]);i++;if(w[i]==="וחצי"||w[i]==="חצי"){q+=0.5;i++}}
+      if(w[i]&&(KGW.test(w[i])||GRW.test(w[i]))){kg=true;if(GRW.test(w[i]))q=(q||1)/1000;else if(q==null)q=1;i++;if(w[i]==="וחצי"||w[i]==="חצי"){q+=0.5;i++}}
+      while(w[i]&&UNW2.test(w[i]))i++;
+      if(i>=w.length)break;
+      let ph=w[i++];
+      while(i<w.length&&numOf(w[i])==null&&!KGW.test(w[i])&&!UNW2.test(w[i])&&vMerge(norm(ph),norm(w[i])))ph+=" "+w[i++];
+      out.push({heard:ph,q,kg,m:vMatch(ph)})}});
   return out}
 function usualList(){const C=buyCount(),K=knownProducts();const top=Object.keys(C).sort((a,b)=>C[b]-C[a]).slice(0,150).map(bc=>K[bc]&&K[bc].name).filter(Boolean);
   return top.length?`These are the products this shopper USUALLY buys. When a dictated item refers to one of them (e.g. "שמפו" when the usual shampoo is "שמפו פינוק…"), return that EXACT name from this list:\n${top.join("\n")}`:""}
@@ -1830,75 +1852,80 @@ Return ONLY JSON: [{"name":"...","qty":1,"kg":false}]`;
     if(ex&&!m.some(y=>y.bc===ex.bc)){const e=acSearch(ex.name,40).find(y=>y.bc===ex.bc);if(e)m=[e].concat(m)}
     if(!m.length){const w=norm(x.name).split(" ")[0];m=vMatch(w)}if(!m.length)m=acSearch(x.name,12,{chain:true});return {heard:String(x.name),q:+x.qty||1,kg:!!x.kg,m}})}
 const aiOK=()=>!!(sample||getKey());
+try{window.__kn={vParseLocal,vMatch,vPick}}catch(e){}
 let VR=null;
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-const VKB=KEY+"_vkb";
+const VKB=KEY+"_vkb2";
 function voiceModal(forceDirect){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   let prefKb=false;try{prefKb=localStorage.getItem(VKB)==="1"}catch(e){}
   openModal(`<h2 style="margin:0 0 4px;text-align:center">🎤 מה צריך לקנות?</h2>
-   <p id="vHint" style="margin:0 0 6px;text-align:center;color:var(--muted);font-size:15px">דבר רגיל, למשל: <b>"חלב, שני לחם, קילו עגבניות וקוטג'"</b></p>
-   <button class="vmic" id="vMic" type="button" aria-label="התחל להקשיב">🎤</button>
-   <div id="vState" style="text-align:center;font-weight:800;font-size:17px;margin-bottom:8px">לחץ על המיקרופון ודבר</div>
-   <div class="vtxt" id="vTxt"></div>
+   <p id="vHint" style="margin:0 0 6px;text-align:center;color:var(--muted);font-size:15px">אמור את כל המוצרים ברצף, למשל:<br><b>"חלב, שני לחם, קילו עגבניות וקוטג'"</b></p>
+   <button class="vmic" id="vMic" type="button" aria-label="הקשבה">🎤</button>
+   <div id="vState" style="text-align:center;font-weight:800;font-size:18px;margin-bottom:8px">לחץ על המיקרופון ודבר</div>
+   <div class="vtxt" id="vTxt"></div><div class="vchips" id="vChips"></div>
    <div id="vKbBox" class="hide">
-     <div class="vkbsteps"><div><b>1</b> לחץ על התיבה כדי לפתוח את המקלדת</div><div><b>2</b> לחץ על <span style="font-size:20px">🎤</span> בפינה התחתונה של המקלדת</div><div><b>3</b> דבר, ובסוף לחץ <b>✅ סיימתי</b></div></div>
+     <div class="vkbsteps"><div><b>1</b> לחץ על התיבה כדי לפתוח את המקלדת</div><div><b>2</b> לחץ על <span style="font-size:20px">🎤</span> בפינה התחתונה של המקלדת</div><div><b>3</b> אמור את כל המוצרים, ובסוף לחץ <b>✅ סיימתי</b></div></div>
      <textarea id="vType" rows="3" placeholder="👆 לחץ כאן ואז על 🎤 במקלדת…" style="font-size:19px;margin-top:8px"></textarea>
      <button class="btn gray small" id="vDirect" type="button" style="width:100%;margin-top:6px">🎤 לנסות שוב הקשבה ישירה</button>
    </div>
-   <div class="row" style="margin-top:12px"><button class="btn green" id="vDone" style="font-size:17px">✅ סיימתי</button><button class="btn gray" id="vKb">⌨️ מיקרופון המקלדת</button><button class="btn gray" id="vX" data-close>ביטול</button></div>`);
-  let final="",interim="",silence=0,last=0,t0=0,got=false,stopped=false,audio=false,kb=false,restarts=0,rAt=0,rHeard=true;
-  window._vStop=()=>{stopped=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}window._vStop=null};
-  const show=()=>{$("#vTxt").innerHTML=esc(final)+(interim?` <span class="int">${esc(interim)}</span>`:"")};
-  const kbMode=(msg,remember)=>{kb=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}
-    if(remember)try{localStorage.setItem(VKB,"1")}catch(e){}
-    $("#vMic").classList.add("hide");$("#vTxt").classList.add("hide");$("#vKb").classList.add("hide");$("#vHint").classList.add("hide");$("#vKbBox").classList.remove("hide");
-    const ta=$("#vType"),cur=(final+" "+interim).trim();ta.value=cur?cur+", ":"";$("#vState").textContent=msg||"⌨️ נשתמש במיקרופון של המקלדת";
+   <button class="btn green" id="vDone" style="width:100%;margin-top:12px;font-size:19px;min-height:56px">✅ סיימתי – הוסף לרשימה</button>
+   <div class="row" style="margin-top:8px"><button class="btn gray small" id="vKb">⌨️ מיקרופון המקלדת</button><button class="btn gray small" id="vClr">🧹 נקה</button><button class="btn gray small" id="vX" data-close>ביטול</button></div>`);
+  let base="",sess="",live=false,alive=false,got=false,stopped=false,kb=false,heardAudio=false,t0=0,last=0,rAt=0,rN=0,tick=0,chipT=0;
+  window._vStop=()=>{stopped=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}window._vStop=null};
+  const text=()=>(base+" "+sess).replace(/\s+/g," ").trim();
+  const chips=()=>{clearTimeout(chipT);chipT=setTimeout(()=>{if(kb||stopped)return;const t=text();let L=[];try{L=t?vParseLocal(t):[]}catch(e){}
+      if(!$("#vChips"))return;$("#vChips").innerHTML=L.length?`<span class="vcl">🧾 ${L.length} ${L.length===1?"מוצר":"מוצרים"}:</span>`+L.map(x=>`<span class="vc">${x.q&&x.q!==1?(x.kg?fq(x.q)+" ק״ג ":x.q+" × "):x.kg?"ק״ג ":""}${esc(x.heard)}</span>`).join(""):""},250)};
+  const show=()=>{if(stopped||!$("#vTxt"))return;$("#vTxt").innerHTML=esc(text())||'<span class="int">…</span>';chips()};
+  const setMic=(on,msg)=>{if(stopped||!$("#vMic"))return;$("#vMic").classList.toggle("on",on);$("#vMic").classList.toggle("paused",!on&&got);if(msg)$("#vState").textContent=msg};
+  const kbMode=(msg,remember)=>{if(stopped||!$("#vKbBox"))return;kb=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}if(remember)try{localStorage.setItem(VKB,"1")}catch(e){}
+    ["#vMic","#vTxt","#vChips","#vKb","#vHint"].forEach(s=>$(s).classList.add("hide"));$("#vKbBox").classList.remove("hide");
+    const ta=$("#vType"),cur=text();ta.value=cur?cur+", ":"";$("#vState").textContent=msg||"⌨️ נשתמש במיקרופון של המקלדת";
     try{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)}catch(e){}};
-  const finish=()=>{if(stopped)return;const t=(kb?$("#vType").value:(final+" "+interim)).trim();
-    if(!t){if(kb){$("#vState").textContent="👆 לחץ על התיבה ואז על 🎤 במקלדת";return}$("#vState").textContent="לא שמעתי כלום – לחץ שוב על 🎤";$("#vMic").classList.remove("on");clearInterval(silence);try{VR&&VR.abort()}catch(e){}return}
-    stopped=true;window._vStop=null;clearInterval(silence);try{VR&&VR.stop()}catch(e){}voiceConfirm(t)};
-  const fail=why=>kbMode(why+" – נשתמש במיקרופון של המקלדת (עובד תמיד) 👇",true);
-  const listen=()=>{try{VR=new SR();VR.lang="he-IL";VR.continuous=!IS_IOS;VR.interimResults=true;VR.maxAlternatives=1}catch(e){return fail("⚠️ ההקשבה הישירה לא זמינה")}
-    VR.onaudiostart=()=>{audio=true;rHeard=true;$("#vState").textContent=got?"👂 ממשיך להקשיב… אמור את המוצר הבא":"👂 מקשיב… דבר עכשיו"};
-    VR.onspeechstart=()=>{audio=true;rHeard=true;last=Date.now()};
-    VR.onresult=e=>{rHeard=true;let it="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)final=(IS_IOS&&final?final+", ":final+" ")+r[0].transcript.trim();else it+=r[0].transcript}final=final.trim();
-      interim=it;got=true;audio=true;last=Date.now();show();$("#vState").textContent="👂 קלטתי! אפשר להמשיך – או ✅ סיימתי"};
-    VR.onerror=e=>{if(stopped||kb)return;if(e.error==="no-speech"||e.error==="aborted")return;
-      if(/not-allowed|service-not-allowed/.test(e.error))return fail(IS_IOS?"⚠️ ההקשבה חסומה (בדוק: הגדרות ← Siri ← הכתבה)":"⚠️ אין הרשאה למיקרופון");
-      if(e.error==="audio-capture")return fail("⚠️ אין גישה למיקרופון");if(e.error==="network")return fail("⚠️ אין חיבור לשירות הזיהוי")};
-    VR.onend=()=>{if(stopped||kb)return;if(interim){final=(final+", "+interim).replace(/^, /,"").trim();interim="";show()}
-      if(got&&Date.now()-last>4500)return finish();
-      if(restarts++<15&&Date.now()-t0<60000){$("#vState").textContent=got?"👂 ממשיך להקשיב… אמור את המוצר הבא":"👂 מקשיב…";
-        setTimeout(()=>{if(stopped||kb)return;rAt=Date.now();rHeard=false;try{VR.start()}catch(e){try{listen()}catch(e2){fail(got?"✋ האייפון הפסיק להקשיב":"⚠️ ההקשבה נעצרה")}}},120)}
-      else if(got)finish();else fail("😕 לא שמעתי אף מילה")};
-    VR.start()};
-  const start=()=>{if(!SR)return kbMode("⌨️ הדפדפן הזה לא מקשיב ישירות – נשתמש במיקרופון של המקלדת",false);
-    final="";interim="";got=false;audio=false;restarts=0;stopped=false;t0=last=Date.now();show();$("#vMic").classList.add("on");$("#vState").textContent="⏳ מפעיל מיקרופון…";
-    try{listen()}catch(e){return fail("⚠️ לא הצלחתי להפעיל את המיקרופון")}
-    clearInterval(silence);silence=setInterval(()=>{if(stopped||kb)return clearInterval(silence);const now=Date.now();
-      if(!audio&&now-t0>3500)return fail("😕 המיקרופון הישיר לא עובד בטלפון הזה");
-      if(got&&rAt&&!rHeard&&now-rAt>2500)return fail("✋ האייפון הפסיק להקשיב אחרי המוצר הראשון – המשך כאן");
-      if(got&&now-last>(IS_IOS?4500:2500))return finish();
-      if(audio&&!got&&now-t0>9000)return fail("😕 לא שמעתי אף מילה")},250)};
-  $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on"))finish();else start()};
+  const finish=()=>{if(stopped||!$("#vState"))return;const t=(kb?$("#vType").value:text()).trim();
+    if(!t){$("#vState").textContent=kb?"👆 לחץ על התיבה ואז על 🎤 במקלדת":"לא שמעתי כלום – לחץ על 🎤 ודבר";return}
+    stopped=true;window._vStop=null;clearInterval(tick);try{VR&&VR.abort()}catch(e){}voiceConfirm(t.replace(/,\s*$/,""))};
+  const rebuild=e=>{const P=[];for(let k=0;k<e.results.length;k++){const x=(e.results[k][0]||{}).transcript;if(x&&x.trim())P.push(x.trim())}
+    const D=P.filter((p,k)=>!(k+1<P.length&&P[k+1].startsWith(p)));sess=D.join(" ")};
+  const commit=()=>{if(sess){base=(base?base+", ":"")+sess;sess=""}};
+  const make=()=>{const r=new SR();r.lang="he-IL";r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+    r.onaudiostart=()=>{heardAudio=true;alive=true;setMic(true,got?"👂 ממשיך להקשיב… אמור עוד מוצרים":"👂 מקשיב – דבר עכשיו")};
+    r.onspeechstart=()=>{last=Date.now()};
+    r.onresult=e=>{rebuild(e);got=true;alive=true;heardAudio=true;last=Date.now();show();setMic(true,"👂 קולט… המשך לדבר, או ✅ סיימתי")};
+    r.onerror=e=>{if(stopped||kb||e.error==="aborted"||e.error==="no-speech")return;
+      if(/not-allowed|service-not-allowed/.test(e.error)){if(got)return pause();return kbMode((IS_IOS?"⚠️ ההקשבה חסומה (הגדרות ← Siri ← הכתבה)":"⚠️ אין הרשאה למיקרופון")+" – נשתמש במקלדת 👇",true)}
+      if(e.error==="audio-capture")return kbMode("⚠️ אין גישה למיקרופון – נשתמש במקלדת 👇",true)};
+    r.onend=()=>{alive=false;if(stopped||kb)return;commit();show();
+      if(rN<20){rN++;rAt=Date.now();setTimeout(()=>{if(stopped||kb||alive)return;try{VR.start();live=true}catch(e){try{VR=make();VR.start();live=true}catch(e2){pause()}}},90)}else pause()};
+    return r};
+  const pause=()=>{live=false;alive=false;setMic(false,got?"⏸️ לחץ על 🎤 כדי להמשיך להוסיף, או ✅ סיימתי":"לחץ על המיקרופון ודבר")};
+  const begin=()=>{if(!SR)return kbMode("⌨️ הדפדפן הזה לא מקשיב ישירות – נשתמש במיקרופון של המקלדת 👇",false);
+    commit();rN=0;t0=last=rAt=Date.now();heardAudio=false;
+    try{try{VR&&VR.abort()}catch(e){}VR=make();VR.start();live=true}catch(e){return kbMode("⚠️ לא הצלחתי להפעיל את המיקרופון – נשתמש במקלדת 👇",true)}
+    setMic(true,"⏳ מפעיל מיקרופון…");clearInterval(tick);
+    tick=setInterval(()=>{if(stopped||kb)return clearInterval(tick);const now=Date.now();
+      if(!got&&!heardAudio&&now-t0>4000)return kbMode("😕 המיקרופון הישיר לא נפתח בטלפון הזה – נשתמש במיקרופון של המקלדת 👇",true);
+      if(live&&!alive&&now-rAt>2000&&got)return pause();
+      if(!got&&heardAudio&&now-t0>12000){try{VR.abort()}catch(e){}return pause()}
+      if(got&&alive&&now-last>6000)finish()},300)};
+  $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on")){try{VR.stop()}catch(e){}pause()}else begin()};
   $("#vDone").onclick=finish;$("#vKb").onclick=()=>kbMode("⌨️ נשתמש במיקרופון של המקלדת",true);
+  $("#vClr").onclick=()=>{base="";sess="";if(kb)$("#vType").value="";got=false;show()};
   $("#vDirect").onclick=()=>{try{localStorage.removeItem(VKB)}catch(e){}voiceModal(true)};
-  $("#vX").addEventListener("click",()=>{stopped=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}});
+  $("#vX").addEventListener("click",()=>{stopped=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}});
   $("#vType").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();finish()}});
-  if(prefKb&&!forceDirect)kbMode("⌨️ לחץ על התיבה ואז על 🎤 במקלדת",false);else start()}
+  show();if(prefKb&&!forceDirect)kbMode("⌨️ לחץ על התיבה ואז על 🎤 במקלדת",false);else begin()}
 async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
   openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#ff5d8f;border-top-color:transparent"></span><br><br>🧠 מבין מה אמרת…<br><b>"${esc(text)}"</b></div>`);
   let items=null;if(aiOK()){try{items=await vParseAI(text)}catch(e){items=null}}
   if(!items||!items.length)items=vParseLocal(text);
-  const pickM=(h,m)=>{const n=norm(h);return m.find(x=>x.mine&&(x.n===n||x.n.includes(n)))||m.find(x=>x.mine)||m.find(x=>x.n===n)||null};
-  const R=items.map((it,k)=>{const x=pickM(it.heard,it.m),kg=it.kg||(x&&x.kg)||(x&&!it.q&&isKg({bc:x.bc}));
+  const R=items.map((it,k)=>{const x=vPick(it.heard,it.m),kg=it.kg||(x&&x.kg)||(x&&!it.q&&isKg({bc:x.bc}));
     return {k,on:true,heard:it.heard,x,alt:it.m.slice(0,12),name:x?x.name:it.heard,bc:x?x.bc:"",kg:!!kg,q:it.q||1}});
   const draw=()=>{const n=R.filter(r=>r.on).length;
     openModal(`<h2 style="margin:0 0 4px">🎤 זה מה ששמעתי</h2><p style="margin:0 0 8px;color:var(--muted);font-size:14px">"${esc(text)}"</p>
      ${R.length?R.map(r=>`<div class="vrow${r.on?"":" off"}"><input type="checkbox" data-von="${r.k}" ${r.on?"checked":""} aria-label="להוסיף">
        <span class="nm" data-valt="${r.k}"><b>${esc(r.name)}</b><small>${r.x&&r.x.mine?"⭐ מה שאתה קונה בדרך כלל · ":""}${norm(r.heard)!==norm(r.name)?`שמעתי: "${esc(r.heard)}" · `:""}${r.alt.length&&r.bc?"לחץ להחלפה":""}</small>
-       ${!r.bc&&r.alt.length&&r.on?`<span class="vch"><em>🆕 פעם ראשונה? בחר${CFG.shopAt&&!isMy(CFG.shopAt)?" מ"+esc(short(CFG.shopAt)):""}:</em>${r.alt.slice(0,4).map((a,i)=>`<button type="button" data-vchip="${r.k}" data-i="${i}">${esc(a.name)}${a.price?` · <b>${money(+a.price)}</b>`:""}</button>`).join("")}${r.alt.length>4?`<button type="button" data-vmore="${r.k}">עוד ${r.alt.length-4}…</button>`:""}</span>`:""}</span>
-       <span class="qty"><button data-vq="${r.k}" data-d="-1" aria-label="פחות">−</button><b style="min-width:${r.kg?52:22}px;text-align:center">${r.kg?fq(r.q)+'<span style="font-size:11px"> ק״ג</span>':r.q}</b><button data-vq="${r.k}" data-d="1" aria-label="עוד">+</button></span></div>`).join(""):'<div class="empty">לא זיהיתי מוצרים – נסה שוב</div>'}
+       </span>
+       <span class="qty"><button data-vq="${r.k}" data-d="-1" aria-label="פחות">−</button><b style="min-width:${r.kg?52:22}px;text-align:center">${r.kg?fq(r.q)+'<span style="font-size:11px"> ק״ג</span>':r.q}</b><button data-vq="${r.k}" data-d="1" aria-label="עוד">+</button></span>${!r.bc&&r.alt.length&&r.on?`<span class="vch"><em>🆕 בחר:</em>${r.alt.slice(0,8).map((a,i)=>`<button type="button" data-vchip="${r.k}" data-i="${i}">${esc(a.name)}${a.price?`<br><b>${money(+a.price)}</b>`:""}</button>`).join("")}${r.alt.length>8?`<button type="button" data-vmore="${r.k}">עוד ${r.alt.length-8}…</button>`:""}</span>`:""}</div>`).join(""):'<div class="empty">לא זיהיתי מוצרים – נסה שוב</div>'}
      <button class="btn green" id="vAdd" style="width:100%;margin-top:12px;font-size:18px" ${n?"":"disabled"}>✅ הוסף ${n} ${n===1?"מוצר":"מוצרים"} לרשימה</button>
      <div class="row" style="margin-top:8px"><button class="btn orange" id="vAgain">🎤 עוד פעם</button><button class="btn gray" data-close>ביטול</button></div>`);
     $$("#modalBox [data-von]").forEach(c=>c.onchange=()=>{R[+c.dataset.von].on=c.checked;draw()});
@@ -2144,7 +2171,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-155438";
+const APP_VER="20261218-160851";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
