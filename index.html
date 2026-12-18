@@ -1856,12 +1856,14 @@ try{window.__kn={vParseLocal,vMatch,vPick}}catch(e){}
 let VR=null;
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const VKB=KEY+"_vkb2";
-function voiceModal(forceDirect){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const VLIVE=120000;
+function voiceModal(forceDirect,prev){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   let prefKb=false;try{prefKb=localStorage.getItem(VKB)==="1"}catch(e){}
   openModal(`<h2 style="margin:0 0 4px;text-align:center">🎤 מה צריך לקנות?</h2>
    <p id="vHint" style="margin:0 0 6px;text-align:center;color:var(--muted);font-size:15px">אמור את כל המוצרים ברצף, למשל:<br><b>"חלב, שני לחם, קילו עגבניות וקוטג'"</b></p>
    <button class="vmic" id="vMic" type="button" aria-label="הקשבה">🎤</button>
-   <div id="vState" style="text-align:center;font-weight:800;font-size:18px;margin-bottom:8px">לחץ על המיקרופון ודבר</div>
+   <div id="vState" style="text-align:center;font-weight:800;font-size:18px">לחץ על המיקרופון ודבר</div>
+   <div id="vTimer" style="text-align:center;font-size:14px;color:var(--muted);margin-bottom:8px;min-height:18px"></div>
    <div class="vtxt" id="vTxt"></div><div class="vchips" id="vChips"></div>
    <div id="vKbBox" class="hide">
      <div class="vkbsteps"><div><b>1</b> לחץ על התיבה כדי לפתוח את המקלדת</div><div><b>2</b> לחץ על <span style="font-size:20px">🎤</span> בפינה התחתונה של המקלדת</div><div><b>3</b> אמור את כל המוצרים, ובסוף לחץ <b>✅ סיימתי</b></div></div>
@@ -1870,13 +1872,13 @@ function voiceModal(forceDirect){const SR=window.SpeechRecognition||window.webki
    </div>
    <button class="btn green" id="vDone" style="width:100%;margin-top:12px;font-size:19px;min-height:56px">✅ סיימתי – הוסף לרשימה</button>
    <div class="row" style="margin-top:8px"><button class="btn gray small" id="vKb">⌨️ מיקרופון המקלדת</button><button class="btn gray small" id="vClr">🧹 נקה</button><button class="btn gray small" id="vX" data-close>ביטול</button></div>`);
-  let base="",sess="",live=false,alive=false,got=false,stopped=false,kb=false,heardAudio=false,t0=0,last=0,rAt=0,rN=0,tick=0,chipT=0;
+  let base=String(prev||"").trim(),sess="",live=false,alive=false,got=false,stopped=false,kb=false,heardAudio=false,t0=0,last=0,rAt=0,rN=0,tick=0,chipT=0;
   window._vStop=()=>{stopped=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}window._vStop=null};
   const text=()=>(base+" "+sess).replace(/\s+/g," ").trim();
   const chips=()=>{clearTimeout(chipT);chipT=setTimeout(()=>{if(kb||stopped)return;const t=text();let L=[];try{L=t?vParseLocal(t):[]}catch(e){}
       if(!$("#vChips"))return;$("#vChips").innerHTML=L.length?`<span class="vcl">🧾 ${L.length} ${L.length===1?"מוצר":"מוצרים"}:</span>`+L.map(x=>`<span class="vc">${x.q&&x.q!==1?(x.kg?fq(x.q)+" ק״ג ":x.q+" × "):x.kg?"ק״ג ":""}${esc(x.heard)}</span>`).join(""):""},250)};
   const show=()=>{if(stopped||!$("#vTxt"))return;$("#vTxt").innerHTML=esc(text())||'<span class="int">…</span>';chips()};
-  const setMic=(on,msg)=>{if(stopped||!$("#vMic"))return;$("#vMic").classList.toggle("on",on);$("#vMic").classList.toggle("paused",!on&&got);if(msg)$("#vState").textContent=msg};
+  const setMic=(on,msg)=>{if(stopped||!$("#vMic"))return;if(!on&&$("#vTimer"))$("#vTimer").textContent="";$("#vMic").classList.toggle("on",on);$("#vMic").classList.toggle("paused",!on&&got);if(msg)$("#vState").textContent=msg};
   const kbMode=(msg,remember)=>{if(stopped||!$("#vKbBox"))return;kb=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}if(remember)try{localStorage.setItem(VKB,"1")}catch(e){}
     ["#vMic","#vTxt","#vChips","#vKb","#vHint"].forEach(s=>$(s).classList.add("hide"));$("#vKbBox").classList.remove("hide");
     const ta=$("#vType"),cur=text();ta.value=cur?cur+", ":"";$("#vState").textContent=msg||"⌨️ נשתמש במיקרופון של המקלדת";
@@ -1894,26 +1896,26 @@ function voiceModal(forceDirect){const SR=window.SpeechRecognition||window.webki
     r.onerror=e=>{if(stopped||kb||e.error==="aborted"||e.error==="no-speech")return;
       if(/not-allowed|service-not-allowed/.test(e.error)){if(got)return pause();return kbMode((IS_IOS?"⚠️ ההקשבה חסומה (הגדרות ← Siri ← הכתבה)":"⚠️ אין הרשאה למיקרופון")+" – נשתמש במקלדת 👇",true)}
       if(e.error==="audio-capture")return kbMode("⚠️ אין גישה למיקרופון – נשתמש במקלדת 👇",true)};
-    r.onend=()=>{alive=false;if(stopped||kb)return;commit();show();
-      if(rN<20){rN++;rAt=Date.now();setTimeout(()=>{if(stopped||kb||alive)return;try{VR.start();live=true}catch(e){try{VR=make();VR.start();live=true}catch(e2){pause()}}},90)}else pause()};
+    r.onend=()=>{alive=false;if(stopped||kb||!live)return;commit();show();
+      if(Date.now()-last<VLIVE){rN++;rAt=Date.now();setTimeout(()=>{if(stopped||kb||alive)return;try{VR.start();live=true}catch(e){try{VR=make();VR.start();live=true}catch(e2){pause()}}},90)}else pause()};
     return r};
-  const pause=()=>{live=false;alive=false;setMic(false,got?"⏸️ לחץ על 🎤 כדי להמשיך להוסיף, או ✅ סיימתי":"לחץ על המיקרופון ודבר")};
+  const pause=(why)=>{live=false;alive=false;try{VR&&VR.abort()}catch(e){}clearInterval(tick);setMic(false,(why?why+" · ":"")+(got||base?"⏸️ לחץ על 🎤 כדי להמשיך":"לחץ על המיקרופון ודבר"))};
   const begin=()=>{if(!SR)return kbMode("⌨️ הדפדפן הזה לא מקשיב ישירות – נשתמש במיקרופון של המקלדת 👇",false);
-    commit();rN=0;t0=last=rAt=Date.now();heardAudio=false;
+    commit();rN=0;t0=last=rAt=Date.now();heardAudio=false;if(base)got=true;
     try{try{VR&&VR.abort()}catch(e){}VR=make();VR.start();live=true}catch(e){return kbMode("⚠️ לא הצלחתי להפעיל את המיקרופון – נשתמש במקלדת 👇",true)}
     setMic(true,"⏳ מפעיל מיקרופון…");clearInterval(tick);
     tick=setInterval(()=>{if(stopped||kb)return clearInterval(tick);const now=Date.now();
-      if(!got&&!heardAudio&&now-t0>4000)return kbMode("😕 המיקרופון הישיר לא נפתח בטלפון הזה – נשתמש במיקרופון של המקלדת 👇",true);
-      if(live&&!alive&&now-rAt>2000&&got)return pause();
-      if(!got&&heardAudio&&now-t0>12000){try{VR.abort()}catch(e){}return pause()}
-      if(got&&alive&&now-last>6000)finish()},300)};
-  $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on")){try{VR.stop()}catch(e){}pause()}else begin()};
+      if(!heardAudio&&now-t0>4000&&rN===0)return kbMode("😕 המיקרופון הישיר לא נפתח בטלפון הזה – נשתמש במיקרופון של המקלדת 👇",true);
+      if(live&&!alive&&now-rAt>2500&&rN>0)return pause("✋ הטלפון עצר את המיקרופון");
+      const left=VLIVE-(now-last);if(left<=0)return pause("⏱️ עברו 2 דקות");
+      if($("#vTimer"))$("#vTimer").textContent=`🔴 המיקרופון דלוק · ייכבה בעוד ${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,"0")} · לחיצה על 🎤 = עצירה`},300)};
+  $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on")){commit();show();pause("⏹️ עצרת")}else begin()};
   $("#vDone").onclick=finish;$("#vKb").onclick=()=>kbMode("⌨️ נשתמש במיקרופון של המקלדת",true);
   $("#vClr").onclick=()=>{base="";sess="";if(kb)$("#vType").value="";got=false;show()};
   $("#vDirect").onclick=()=>{try{localStorage.removeItem(VKB)}catch(e){}voiceModal(true)};
   $("#vX").addEventListener("click",()=>{stopped=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}});
   $("#vType").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();finish()}});
-  show();if(prefKb&&!forceDirect)kbMode("⌨️ לחץ על התיבה ואז על 🎤 במקלדת",false);else begin()}
+  show();if(base)chips();if(prefKb&&!forceDirect)kbMode("⌨️ לחץ על התיבה ואז על 🎤 במקלדת",false);else begin()}
 async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
   openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#ff5d8f;border-top-color:transparent"></span><br><br>🧠 מבין מה אמרת…<br><b>"${esc(text)}"</b></div>`);
   let items=null;if(aiOK()){try{items=await vParseAI(text)}catch(e){items=null}}
@@ -1927,7 +1929,8 @@ async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
        </span>
        <span class="qty"><button data-vq="${r.k}" data-d="-1" aria-label="פחות">−</button><b style="min-width:${r.kg?52:22}px;text-align:center">${r.kg?fq(r.q)+'<span style="font-size:11px"> ק״ג</span>':r.q}</b><button data-vq="${r.k}" data-d="1" aria-label="עוד">+</button></span>${!r.bc&&r.alt.length&&r.on?`<span class="vch"><em>🆕 בחר:</em>${r.alt.slice(0,8).map((a,i)=>`<button type="button" data-vchip="${r.k}" data-i="${i}">${esc(a.name)}${a.price?`<br><b>${money(+a.price)}</b>`:""}</button>`).join("")}${r.alt.length>8?`<button type="button" data-vmore="${r.k}">עוד ${r.alt.length-8}…</button>`:""}</span>`:""}</div>`).join(""):'<div class="empty">לא זיהיתי מוצרים – נסה שוב</div>'}
      <button class="btn green" id="vAdd" style="width:100%;margin-top:12px;font-size:18px" ${n?"":"disabled"}>✅ הוסף ${n} ${n===1?"מוצר":"מוצרים"} לרשימה</button>
-     <div class="row" style="margin-top:8px"><button class="btn orange" id="vAgain">🎤 עוד פעם</button><button class="btn gray" data-close>ביטול</button></div>`);
+     <div class="row" style="margin-top:8px"><button class="btn orange" id="vMore">🎤 חזור למיקרופון</button><button class="btn gray" id="vAgain">🔄 התחל מחדש</button><button class="btn gray" data-close>ביטול</button></div>`);
+    $("#vMore").onclick=()=>voiceModal(false,text);
     $$("#modalBox [data-von]").forEach(c=>c.onchange=()=>{R[+c.dataset.von].on=c.checked;draw()});
     $$("#modalBox [data-vq]").forEach(b=>b.onclick=()=>{const r=R[+b.dataset.vq],st=r.kg?0.5:1;r.q=Math.max(st,Math.round((r.q+(+b.dataset.d)*st)*2)/2);draw()});
     $$("#modalBox [data-vchip]").forEach(b=>b.onclick=e=>{e.stopPropagation();const r=R[+b.dataset.vchip],a=r.alt[+b.dataset.i];r.x=a;r.name=a.name;r.bc=a.bc;if(a.kg)r.kg=true;draw()});
@@ -1936,7 +1939,7 @@ async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
       openModal(`<h2 style="margin-top:0">🔄 איזה מוצר?</h2><p style="margin:0 0 8px;color:var(--muted)">שמעתי: "${esc(r.heard)}"</p>`+r.alt.map((a,i)=>`<button class="btn gray" data-vpick="${i}" style="width:100%;margin-bottom:6px;text-align:start;justify-content:space-between"><span>${a.mine?"⭐ ":""}${esc(a.name)}</span>${a.price?`<b>${money(+a.price)}</b>`:""}</button>`).join("")+
         `<button class="btn gray" data-vpick="-1" style="width:100%;margin-bottom:6px">✍️ בדיוק כמו שאמרתי: "${esc(r.heard)}"</button>`);
       $$("#modalBox [data-vpick]").forEach(b=>b.onclick=()=>{const i=+b.dataset.vpick;if(i<0){r.name=r.heard;r.bc="";r.x=null}else{const a=r.alt[i];r.x=a;r.name=a.name;r.bc=a.bc;if(a.kg)r.kg=true}draw()})});
-    $("#vAgain").onclick=voiceModal;
+    $("#vAgain").onclick=()=>voiceModal();
     if($("#vAdd"))$("#vAdd").onclick=()=>{let c=0;R.filter(r=>r.on).forEach(r=>{
         const ex=LIST.find(i=>!i.done&&((r.bc&&i.bc===r.bc)||norm(i.name)===norm(r.name)));
         if(ex){ex.qty=(+qOf(ex))+r.q;if(r.kg)ex.unit="ק״ג"}
@@ -2183,7 +2186,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-163320";
+const APP_VER="20261218-164043";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
