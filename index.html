@@ -78,10 +78,10 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .seg button{border:0;background:transparent;padding:8px 12px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--muted);font-family:inherit;font-size:14px}
 .seg button.on{background:var(--card);color:var(--purple)}
 .hide{display:none!important}
-.modal{position:fixed;inset:0;background:rgba(20,14,35,.6);display:flex;align-items:center;justify-content:center;padding:10px;z-index:20}
+.modal{position:fixed;inset:0;background:rgba(20,14,35,.6);display:flex;align-items:center;justify-content:center;padding:10px;z-index:80}
 .modal .box{background:var(--card);border-radius:22px;max-width:680px;width:100%;max-height:92vh;overflow:auto;padding:18px}
 .empty{text-align:center;color:var(--muted);padding:30px}
-.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#2b2340;color:#fff;padding:12px 20px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#2b2340;color:#fff;padding:12px 20px;border-radius:14px;z-index:90;font-weight:600;max-width:90vw}
 .tot{font-size:20px;font-weight:800;color:var(--purple)}
 .scan{background:linear-gradient(135deg,#3a86ff,#8338ec);color:#fff;text-align:center;padding:22px 16px}
 .scan h2{font-size:22px}.scan p{margin:0 0 14px}
@@ -192,7 +192,7 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 .smh .stat{display:flex;justify-content:space-between;font-weight:800;font-size:16px;margin-top:6px}
 .smsec{margin:14px 12px 4px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}.smsec i{width:14px;height:14px;border-radius:5px;display:inline-block}
 .smit{display:flex;align-items:center;gap:12px;margin:6px 10px;padding:12px;background:var(--card);border-radius:18px;box-shadow:0 2px 10px rgba(0,0,0,.06);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.smit .ck{flex:none;width:48px;height:48px;border-radius:50%;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff}
+.smit .pimg.th img{width:52px;height:52px}.smit .ck{flex:none;width:48px;height:48px;border-radius:50%;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff}
 .smit .nm{flex:1;min-width:0;font-size:19px;font-weight:700;line-height:1.3}.smit .nm small{display:block;font-size:14px;font-weight:600;color:var(--muted)}
 .smit .q{flex:none;font-size:18px;font-weight:800;background:var(--soft);border-radius:12px;padding:4px 10px}
 .smit.dn{opacity:.5}.smit.dn .ck{background:#14a89b;border-color:#14a89b}.smit.dn .nm{text-decoration:line-through}
@@ -2020,7 +2020,7 @@ function shopModeClose(){$("#shopMode").classList.add("hide");document.body.styl
 function renderShopMode(){const el=$("#shopMode");if(el.classList.contains("hide"))return;const MS=myStore(CFG.shopAt);
   const left=LIST.filter(x=>!x.done),done=LIST.filter(x=>x.done),n=LIST.length,cart=done.reduce((s,x)=>s+listPriceAt(x)*qOf(x),0);
   const G={};left.forEach(x=>{const d=deptOf(x);(G[d]=G[d]||[]).push(x)});
-  const row=x=>`<div class="smit${x.done?" dn":""}" data-smt="${esc(x.id)}"><span class="ck">${x.done?"✓":""}</span><span class="nm">${esc(x.name)}${listPriceAt(x)?`<small>${money(listPriceAt(x))}${isKg(x)?" לק״ג":""}</small>`:""}</span><span class="q">${isKg(x)?fq(qOf(x))+" ק״ג":"× "+qOf(x)}</span></div>`;
+  const row=x=>`<div class="smit${x.done?" dn":""}" data-smt="${esc(x.id)}"><span class="ck" data-smck="1" role="checkbox" aria-checked="${x.done}" aria-label="בעגלה">${x.done?"✓":""}</span>${imgHtml(x.bc,1)}<span class="nm">${esc(x.name)}${listPriceAt(x)?`<small>${money(listPriceAt(x))}${isKg(x)?" לק״ג":""}</small>`:""}</span><span class="q">${isKg(x)?fq(qOf(x))+" ק״ג":"× "+qOf(x)}</span></div>`;
   const where=MS?MS.name:CFG.shopAt?short(CFG.shopAt):"";
   el.innerHTML=`<div class="smh"><div class="top"><h2>🚶 ${where?"קונה ב"+esc(where):"מצב קנייה"}</h2><button class="tb" id="smX" type="button" aria-label="יציאה ממצב קנייה">✖ יציאה</button></div>
     <div class="smbar"><div style="width:${n?done.length/n*100:0}%"></div></div>
@@ -2032,8 +2032,20 @@ function renderShopMode(){const el=$("#shopMode");if(el.classList.contains("hide
   $("#smX").onclick=shopModeClose;if($("#smFin"))$("#smFin").onclick=()=>{shopModeClose();$("#liClear").click()};
   attachAC($("#smAdd"),(x,inp)=>{inp.value="";listAddItem(x);renderShopMode()},{chain:true});
   $("#smAdd").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.value.trim()){addToList(e.target.value.trim(),"");putList();renderShopMode()}})}
+function smToggle(x){x.done=!x.done;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}putList();renderShopMode()}
+function smCard(x){const MS=myStore(CFG.shopAt),p=listPriceAt(x),pr=x.bc&&!MS?(CFG.shopAt?promoAt(x.bc,CFG.shopAt):promosFor(x.bc)):[];
+  IMG_NEXT=imgOk(x.bc)?x.bc:null;
+  openModal(`<h2 style="margin:0;text-align:center;font-size:22px">${esc(x.name)}</h2>
+    ${imgOk(x.bc)?"":`<div class="pimg fail"><a class="noimg" style="display:inline-block;font-size:16px" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(x.name)}" target="_blank" rel="noopener">🖼️ הצג תמונות של "${esc(x.name)}" בגוגל</a></div>`}
+    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;font-size:18px;font-weight:800;margin:4px 0">
+      <span class="q" style="background:var(--soft);border-radius:12px;padding:4px 12px">${isKg(x)?fq(qOf(x))+" ק״ג":"כמות: "+qOf(x)}</span>${p?`<span style="background:var(--soft);border-radius:12px;padding:4px 12px">${money(p)}${isKg(x)?" לק״ג":""}</span>`:""}</div>
+    ${pr.length?`<div class="promo" style="font-size:15px">${promoLine(pr[0],!CFG.shopAt)}</div>`:""}
+    ${x.bc?`<div style="text-align:center;font-size:13px;color:var(--muted);direction:ltr">${esc(x.bc)}</div>`:""}
+    <button class="btn ${x.done?"gray":"green"}" id="smcT" style="width:100%;margin-top:12px;font-size:20px;min-height:60px">${x.done?"↩️ החזר לרשימה":"✅ שמתי בעגלה"}</button>
+    <button class="btn gray" data-close style="width:100%;margin-top:8px">סגור</button>`);
+  $("#smcT").onclick=()=>{closeModal();smToggle(x)}}
 $("#shopMode").addEventListener("click",e=>{const r=e.target.closest("[data-smt]");if(!r)return;const x=LIST.find(i=>i.id===r.dataset.smt);if(!x)return;
-  x.done=!x.done;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}putList();renderShopMode()});
+  if(e.target.closest("[data-smck]"))smToggle(x);else smCard(x)});
 $("#smBtn").addEventListener("click",shopModeOpen);
 
 /* ---------- תאריכי תפוגה ---------- */
@@ -2171,7 +2183,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-160851";
+const APP_VER="20261218-163320";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
