@@ -117,6 +117,75 @@ def carrefour():
         raise RuntimeError(f"no PriceFull for store {sid}")
     return get(op, url(pf[-1])), pf[-1], s["name"]
 
+# ---------- מבצעים (promos.json) ----------
+def promo_raw(short, store):
+    """מוריד את קובץ המבצעים המלא של אותו סניף"""
+    kind, arg = next(((k, a) for n, k, a, _, _ in CHAINS if n == short), (None, None))
+    st = str(store).lstrip("0") or "0"
+    if kind == "cer":
+        base = "https://url.publishedprices.co.il"
+        op = opener()
+        t = csrf(get(op, base + "/login"))
+        get(op, base + "/login/user", {"username": arg, "password": "", "csrftoken": t})
+        t = csrf(get(op, base + "/file"))
+        d = json.loads(get(op, base + "/file/json/dir", {"sEcho": 1, "iDisplayStart": 0, "iDisplayLength": 10000, "cd": "/", "csrftoken": t}))
+        f = sorted(x["name"] for x in d["aaData"] if re.match(rf"PromoFull\d+-\d+-{st.zfill(3)}-\d{{8}}", x["name"]))
+        return get(op, f"{base}/file/d/{f[-1]}") if f else None
+    if kind == "bina":
+        base = f"https://{arg}.binaprojects.com"
+        op = opener()
+        q = urllib.parse.urlencode({"_": "0", "wReshet": "הכל", "WFileType": "0", "WDate": "", "WStore": ""})
+        lst = json.loads(get(op, f"{base}/MainIO_Hok.aspx?{q}"))
+        f = sorted((x["FileNm"] for x in lst if re.match(rf"PromoFull\d+-\d+-{st.zfill(3)}-\d{{8}}", x["FileNm"])), key=lambda n: n.split("-")[-2] + n.split("-")[-1])
+        if not f:
+            return None
+        return get(op, json.loads(get(op, f"{base}/Download.aspx?FileNm={urllib.parse.quote(f[-1])}"))[0]["SPath"])
+    if kind == "shuf":
+        op = opener()
+        html = get(op, f"https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=4&storeId={st}").decode("utf-8", "replace")
+        f = [h.replace("&amp;", "&") for h in re.findall(r'href="(https://[^"]+\.gz[^"]*)"', html)]
+        return get(op, f[0]) if f else None
+    return None
+
+def store_of(label_file):
+    """מספר הסניף מתוך שם הקובץ / התווית שהפונקציות מחזירות"""
+    m = re.search(r"PriceFull\d+-\d+-(\d+)-\d{8}", label_file or "")
+    if m:
+        return m.group(1)
+    m = re.match(r"(\d+) ", label_file or "")
+    return m.group(1) if m else None
+
+def parse_promos(raw, ci, today, out, plist, pidx):
+    text = unpack(raw)
+    n = 0
+    for pr in re.findall(r"<Promotion>(.*?)</Promotion>", text, re.S | re.I):
+        g = lambda k: (re.search(rf"<{k}>(.*?)</{k}>", pr, re.S | re.I) or [None, ""])[1].strip()
+        desc = re.sub(r"\s+", " ", html.unescape(g("PromotionDescription")))
+        end = (g("PromotionEndDateTime") or g("PromotionEndDate"))[:10]
+        codes = list(dict.fromkeys(re.findall(r"<ItemCode>\s*(\d+)\s*</ItemCode>", pr, re.I)))
+        if not desc or not codes or len(codes) > 60 or (end and end < today):
+            continue
+        try:
+            price = round(float(g("DiscountedPrice") or 0), 2)
+        except ValueError:
+            price = 0
+        try:
+            mq = float(g("MinQty") or 0)
+        except ValueError:
+            mq = 0
+        club = 0 if (g("ClubID") or g("ClubId") or "0").strip() in ("0", "") else 1
+        rec = (ci, desc[:70], price, round(mq, 2) if mq >= 1 else 0, end, club)
+        if rec not in pidx:
+            pidx[rec] = len(plist)
+            plist.append(list(rec))
+        i = pidx[rec]
+        for c in codes:
+            lst = out.setdefault(c.lstrip("0") or c, [])
+            if i not in lst:
+                lst.append(i)
+        n += 1
+    return n
+
 def parse(raw):
     text = unpack(raw)
     out = {}
@@ -293,7 +362,7 @@ def main():
     if where in ("-", "ברירת מחדל", "ירושלים"):
         where = ""
     print(f"where: {where or '(ירושלים – ברירת מחדל)'}")
-    data = []
+    data, stores_used = [], {}
     plan = plan_sources(stores, where) + [s for s in SOURCES if s[0].startswith("קרפור")]
     for item in plan:
         name, fetch = item[0], item[1]
@@ -314,6 +383,7 @@ def main():
             print(f"OK  {label}: {len(items)} items ({fname})")
             if len(items) > 500:
                 data.append((label, items))
+                stores_used[label] = store_of(fname)
         except Exception as e:  # רשת אחת שנכשלה לא עוצרת את השאר
             print(f"ERR {name}: {e}")
     if len(data) < 2:
@@ -326,6 +396,25 @@ def main():
         items[bc] = [max(names, key=len), [d[bc]["p"] if bc in d else None for _, d in data], w]
     now = datetime.now(IL)
     out = {"v": now.strftime("%Y-%m-%d"), "t": now.strftime("%H:%M"), "where": where, "chains": [n for n, _ in data], "items": items}
+    # מבצעים לאותם סניפים
+    try:
+        today = now.strftime("%Y-%m-%d")
+        promos, plist, pidx = {}, [], {}
+        for ci, (label, _) in enumerate(data):
+            st = stores_used.get(label)
+            if not st:
+                continue
+            try:
+                raw = promo_raw(label.split(" – ")[0], st)
+                k = parse_promos(raw, ci, today, promos, plist, pidx) if raw else 0
+                print(f"OK  promos {label}: {k}")
+            except Exception as e:
+                print(f"ERR promos {label}: {e}")
+        with open("promos.json", "w", encoding="utf-8") as f:
+            json.dump({"v": out["v"], "t": out["t"], "chains": out["chains"], "promos": plist, "items": promos}, f, ensure_ascii=False, separators=(",", ":"))
+        print(f"promos.json: {len(promos)} items")
+    except Exception as e:
+        print(f"ERR promos: {e}")
     with open("products.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print(f"products.json: {len(items)} products from {len(data)} chains")
