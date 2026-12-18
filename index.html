@@ -1869,9 +1869,10 @@ function aliasMark(text){const A=aliases(),keys=Object.keys(A).sort((a,b)=>b.spl
   keys.forEach(k=>{const kw=k.split(" ");for(let s=0;s+kw.length<=W.length;s++){
       if(kw.some((x,j)=>used.has(s+j)))continue;
       if(kw.every((x,j)=>wSim(W[s+j].t.toLowerCase(),x))){hits.push(k);const id=hits.length-1;
-        toks[W[s].i]=" ⟦"+id+"⟧ ";for(let j=1;j<kw.length;j++)toks[W[s+j].i]="";for(let j=0;j<kw.length;j++)used.add(s+j);s+=kw.length-1}}});
+        toks[W[s].i]=" ⟦"+id+"⟧ ";for(let j=1;j<kw.length;j++)toks[W[s+j].i]="";
+        if(s>0&&!used.has(s-1)){const pw=W[s-1].t.replace(/^ו(?=..)/,""),fw=W[s].t.replace(/^ו?ה?(?=..)/,"");if(VSYN[pw+" "+fw]){toks[W[s-1].i]="";used.add(s-1)}}for(let j=0;j<kw.length;j++)used.add(s+j);s+=kw.length-1}}});
   return {t:" "+toks.join("")+" ",hits}}
-const VFILL=/^(תביא|תביאי|תקנה|תקני|תוסיף|תוסיפי|תרשום|תרשמי|לי|לנו|אני|צריך|צריכה|צריכים|לקנות|קנה|קני|תקנו|בבקשה|גם|ועוד|עוד|תודה|אה|אמ|אממ|נו|טוב|אוקיי|יאללה|רשימה|הרשימה|קניות)$/;
+const VFILL=/^(תביא|תביאי|תקנה|תקני|תוסיף|תוסיפי|תרשום|תרשמי|לי|לנו|אני|צריך|צריכה|צריכים|לקנות|קנה|קני|תקנו|בבקשה|גם|ועוד|עוד|תודה|אה|אמ|אממ|נו|טוב|אוקיי|יאללה|רשימה|הרשימה|רשימת|קניות)$/;
 function vParseLocal(text){const out=[],AM=aliasMark(text),A=aliases();
   AM.t.split(/[,،.\n;!?]+|\s+(?:וגם|ואז|פלוס|גם|ועוד)\s+/).forEach(chunk=>{
     const w=chunk.trim().split(/\s+/).filter(Boolean).map(vWord).filter(x=>x&&!VFILL.test(x));let i=0;
@@ -1897,14 +1898,16 @@ ${usualList()}
 Quantity: number of units, or kilograms when the shopper said קילו/גרם (convert grams to kg). Default 1.
 Return ONLY JSON: [{"name":"...","qty":1,"kg":false}]`;
   const t=await Promise.race([aiText(prompt),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),12000))]);
-  const a=JSON.parse(String(t).slice(String(t).indexOf("["),String(t).lastIndexOf("]")+1));
+  return aiItems(JSON.parse(String(t).slice(String(t).indexOf("["),String(t).lastIndexOf("]")+1)))}
+function aiItems(a){const A=aliases();
   const K=Object.values(knownProducts()),AL=Object.values(A);
   return a.filter(x=>x&&x.name).map(x=>{const al=AL.find(v=>norm(v.name)===norm(x.name));if(al)return {heard:al.p,q:+x.qty||1,kg:!!x.kg||al.kg,m:[aliasItem(al)],alias:true};
     const ex=K.find(k=>norm(k.name)===norm(x.name));let m=vMatch(x.name);
     if(ex&&!m.some(y=>y.bc===ex.bc)){const e=acSearch(ex.name,40).find(y=>y.bc===ex.bc);if(e)m=[e].concat(m)}
-    if(!m.length){const w=norm(x.name).split(" ")[0];m=vMatch(w)}if(!m.length)m=acSearch(x.name,12,{chain:true});return {heard:String(x.name),q:+x.qty||1,kg:!!x.kg,m}})}
+    if(!m.length){const w=norm(x.name).split(" ")[0];m=vMatch(w)}if(!m.length)m=acSearch(x.name,12,{chain:true});return {heard:String(x.name),q:+x.qty||1,kg:!!x.kg,m}}).map(it=>{
+    const AM=aliasMark(it.heard);if(!it.alias&&AM.hits.length===1&&AM.t.replace(/⟦0⟧/,"").trim().split(/\s+/).filter(Boolean).length<=1){const al=A[AM.hits[0]];if(al)return {heard:al.p,q:it.q,kg:it.kg||al.kg,m:[aliasItem(al)],alias:true}}return it})}
 const aiOK=()=>!!(sample||getKey());
-try{window.__kn={vParseLocal,vMatch,vPick}}catch(e){}
+try{window.__kn={vParseLocal,vMatch,vPick,cleanListText:t=>cleanListText(t)}}catch(e){}
 let VR=null;
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const VKB=KEY+"_vkb2";
@@ -1923,7 +1926,7 @@ function voiceModal(forceDirect,prev){const SR=window.SpeechRecognition||window.
      <button class="btn gray small" id="vDirect" type="button" style="width:100%;margin-top:6px">🎤 לנסות שוב הקשבה ישירה</button>
    </div>
    <button class="btn green" id="vDone" style="width:100%;margin-top:12px;font-size:19px;min-height:56px">✅ סיימתי – הוסף לרשימה</button>
-   <div class="row" style="margin-top:8px"><button class="btn gray small" id="vKb">⌨️ מיקרופון המקלדת</button><button class="btn gray small" id="vClr">🧹 נקה</button><button class="btn gray small" id="vX" data-close>ביטול</button></div>`);
+   <div class="row" style="margin-top:8px"><button class="btn gray small" id="vKb">⌨️ מיקרופון המקלדת</button><button class="btn gray small" id="vDocB">📄 מדף</button><button class="btn gray small" id="vClr">🧹 נקה</button><button class="btn gray small" id="vX" data-close>ביטול</button></div>`);
   let base=String(prev||"").trim(),sess="",live=false,alive=false,got=false,stopped=false,kb=false,heardAudio=false,t0=0,last=0,rAt=0,rN=0,tick=0,chipT=0;
   window._vStop=()=>{stopped=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}window._vStop=null};
   const text=()=>(base+" "+sess).replace(/\s+/g," ").trim();
@@ -1962,29 +1965,30 @@ function voiceModal(forceDirect,prev){const SR=window.SpeechRecognition||window.
       const left=VLIVE-(now-last);if(left<=0)return pause("⏱️ עברו 2 דקות");
       if($("#vTimer"))$("#vTimer").textContent=`🔴 המיקרופון דלוק · ייכבה בעוד ${Math.floor(left/60000)}:${String(Math.floor(left%60000/1000)).padStart(2,"0")} · לחיצה על 🎤 = עצירה`},300)};
   $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on")){commit();show();pause("⏹️ עצרת")}else begin()};
+  $("#vDocB").onclick=()=>{window._vStop&&window._vStop();docModal()};
   $("#vDone").onclick=finish;$("#vKb").onclick=()=>kbMode("⌨️ נשתמש במיקרופון של המקלדת",true);
   $("#vClr").onclick=()=>{base="";sess="";if(kb)$("#vType").value="";got=false;show()};
   $("#vDirect").onclick=()=>{try{localStorage.removeItem(VKB)}catch(e){}voiceModal(true)};
   $("#vX").addEventListener("click",()=>{stopped=true;clearInterval(tick);try{VR&&VR.abort()}catch(e){}});
   $("#vType").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();finish()}});
   show();if(base)chips();if(prefKb&&!forceDirect)kbMode("⌨️ לחץ על התיבה ואז על 🎤 במקלדת",false);else begin()}
-async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
-  openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#ff5d8f;border-top-color:transparent"></span><br><br>🧠 מבין מה אמרת…<br><b>"${esc(text)}"</b></div>`);
-  let items=null;if(aiOK()){try{items=await vParseAI(text)}catch(e){items=null}}
+async function voiceConfirm(text,opt={}){try{VR&&VR.abort()}catch(e){}const DOC=!!opt.doc;
+  if(!opt.items)openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#ff5d8f;border-top-color:transparent"></span><br><br>🧠 ${DOC?"קורא את הרשימה…":"מבין מה אמרת…"}<br><b>"${esc(text)}"</b></div>`);
+  let items=opt.items||null;if(!items&&aiOK()){try{items=await vParseAI(text)}catch(e){items=null}}
   if(!items||!items.length)items=vParseLocal(text);
   let learn=CFG.vLearn!==false;
   const R=items.map((it,k)=>{const x=it.alias?it.m[0]:vPick(it.heard,it.m),kg=it.kg||(x&&x.kg)||(x&&!it.q&&isKg({bc:x.bc}));
     return {k,on:true,heard:it.heard,x,al:!!it.alias,picked:false,alt:(it.alias?it.m.concat(vMatch(it.heard).filter(y=>y.bc!==(it.m[0]||{}).bc)):it.m).slice(0,12),name:x?x.name:it.heard,bc:x?x.bc:"",kg:!!kg,q:it.q||1}});
   const draw=()=>{const n=R.filter(r=>r.on).length;
-    openModal(`<h2 style="margin:0 0 4px">🎤 זה מה ששמעתי</h2><p style="margin:0 0 8px;color:var(--muted);font-size:14px">"${esc(text)}"</p>
+    openModal(`<h2 style="margin:0 0 4px">${DOC?"📄 זה מה שקראתי":"🎤 זה מה ששמעתי"}</h2>${DOC&&!text?"":`<p style="margin:0 0 8px;color:var(--muted);font-size:14px;max-height:3.2em;overflow:hidden">"${esc(text)}"</p>`}
      ${R.length?R.map(r=>`<div class="vrow${r.on?"":" off"}"><input type="checkbox" data-von="${r.k}" ${r.on?"checked":""} aria-label="להוסיף">
-       <span class="nm" data-valt="${r.k}"><b>${esc(r.name)}</b><small>${r.al&&!r.picked?"🧠 לפי מה שלימדת · ":r.picked&&learn&&norm(r.heard)!==norm(r.name)?"🧠 אזכור לפעם הבאה · ":r.x&&r.x.mine?"⭐ מה שאתה קונה בדרך כלל · ":""}${norm(r.heard)!==norm(r.name)?`שמעתי: "${esc(r.heard)}" · `:""}${r.alt.length&&r.bc?"לחץ להחלפה":""}</small>
+       <span class="nm" data-valt="${r.k}"><b>${esc(r.name)}</b><small>${DOC&&norm(r.heard)!==norm(r.name)?"":""}${r.al&&!r.picked?"🧠 לפי מה שלימדת · ":r.picked&&learn&&norm(r.heard)!==norm(r.name)?"🧠 אזכור לפעם הבאה · ":r.x&&r.x.mine?"⭐ מה שאתה קונה בדרך כלל · ":""}${norm(r.heard)!==norm(r.name)?`${DOC?"כתוב":"שמעתי"}: "${esc(r.heard)}" · `:""}${r.alt.length&&r.bc?"לחץ להחלפה":""}</small>
        </span>
-       <span class="qty"><button data-vq="${r.k}" data-d="-1" aria-label="פחות">−</button><b style="min-width:${r.kg?52:22}px;text-align:center">${r.kg?fq(r.q)+'<span style="font-size:11px"> ק״ג</span>':r.q}</b><button data-vq="${r.k}" data-d="1" aria-label="עוד">+</button></span>${!r.bc&&r.alt.length&&r.on?`<span class="vch"><em>🆕 בחר:</em>${r.alt.slice(0,8).map((a,i)=>`<button type="button" data-vchip="${r.k}" data-i="${i}">${esc(a.name)}${a.price?`<br><b>${money(+a.price)}</b>`:""}</button>`).join("")}${r.alt.length>8?`<button type="button" data-vmore="${r.k}">עוד ${r.alt.length-8}…</button>`:""}</span>`:""}</div>`).join(""):'<div class="empty">לא זיהיתי מוצרים – נסה שוב</div>'}
+       <span class="qty"><button data-vq="${r.k}" data-d="-1" aria-label="פחות">−</button><b style="min-width:${r.kg?52:22}px;text-align:center">${r.kg?fq(r.q)+'<span style="font-size:11px"> ק״ג</span>':r.q}</b><button data-vq="${r.k}" data-d="1" aria-label="עוד">+</button></span>${!r.bc&&!r.al&&r.alt.length&&r.on?`<span class="vch"><em>🆕 בחר:</em>${r.alt.slice(0,8).map((a,i)=>`<button type="button" data-vchip="${r.k}" data-i="${i}">${esc(a.name)}${a.price?`<br><b>${money(+a.price)}</b>`:""}</button>`).join("")}${r.alt.length>8?`<button type="button" data-vmore="${r.k}">עוד ${r.alt.length-8}…</button>`:""}</span>`:""}</div>`).join(""):'<div class="empty">לא זיהיתי מוצרים – נסה שוב</div>'}
      <label class="vlearn"><input type="checkbox" id="vLearn" ${learn?"checked":""}> 🧠 ללמוד מהבחירות שלי (בפעם הבאה אבין לבד)</label>
      <button class="btn green" id="vAdd" style="width:100%;margin-top:10px;font-size:18px" ${n?"":"disabled"}>✅ הוסף ${n} ${n===1?"מוצר":"מוצרים"} לרשימה</button>
-     <div class="row" style="margin-top:8px"><button class="btn orange" id="vMore">🎤 חזור למיקרופון</button><button class="btn gray" id="vAgain">🔄 התחל מחדש</button><button class="btn gray" data-close>ביטול</button></div>`);
-    $("#vMore").onclick=()=>voiceModal(false,text);
+     <div class="row" style="margin-top:8px">${DOC?'<button class="btn orange" id="vDoc">📄 ייבוא אחר</button>':'<button class="btn orange" id="vMore">🎤 חזור למיקרופון</button><button class="btn gray" id="vAgain">🔄 התחל מחדש</button>'}<button class="btn gray" data-close>ביטול</button></div>`);
+    if($("#vMore"))$("#vMore").onclick=()=>voiceModal(false,text);if($("#vDoc"))$("#vDoc").onclick=docModal;
     $("#vLearn").onchange=e=>{learn=e.target.checked;CFG.vLearn=learn;putCfg();draw()};
     $$("#modalBox [data-von]").forEach(c=>c.onchange=()=>{R[+c.dataset.von].on=c.checked;draw()});
     $$("#modalBox [data-vq]").forEach(b=>b.onclick=()=>{const r=R[+b.dataset.vq],st=r.kg?0.5:1;r.q=Math.max(st,Math.round((r.q+(+b.dataset.d)*st)*2)/2);draw()});
@@ -1996,7 +2000,7 @@ async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
         `<button class="btn gray" data-vpick="-1" style="width:100%;margin-bottom:6px">✍️ בדיוק כמו שאמרתי: "${esc(r.heard)}"</button>`);
       attachAC($("#vSrch"),x2=>{r.x=x2;r.name=x2.name;r.bc=x2.bc||"";r.picked=true;if(x2.kg)r.kg=true;draw()},{chain:true});
       $$("#modalBox [data-vpick]").forEach(b=>b.onclick=()=>{const i=+b.dataset.vpick;if(i<0){r.name=r.heard;r.bc="";r.x=null;r.picked=false;if(r.al)aliasDel(aKey(r.heard));r.al=false}else{const a=r.alt[i];r.x=a;r.name=a.name;r.bc=a.bc;r.picked=true;if(a.kg)r.kg=true}draw()})});
-    $("#vAgain").onclick=()=>voiceModal();
+    if($("#vAgain"))$("#vAgain").onclick=()=>voiceModal();
     if($("#vAdd"))$("#vAdd").onclick=()=>{let c=0,lr=[];R.filter(r=>r.on).forEach(r=>{
         if(learn&&r.picked&&r.x&&norm(r.heard)!==norm(r.name)&&aliasSave(r.heard,r.x))lr.push(`"${r.heard}" = ${r.name}`);
         const ex=LIST.find(i=>!i.done&&((r.bc&&i.bc===r.bc)||norm(i.name)===norm(r.name)));
@@ -2011,9 +2015,9 @@ const TPL_EMO=["🗓️","🕯️","🎉","🥗","🧹","👶","🍖","🏖️",
 const tpls=()=>CFG.tpls||[];
 function saveTpls(a){CFG.tpls=a;putCfg();renderTplRow()}
 function renderTplRow(){const r=$("#tplRow");if(!r)return;
-  r.innerHTML=`<span style="flex:none;align-self:center;font-size:14px;font-weight:700;color:var(--muted)">📋 קבועות:</span>`+tpls().map(t=>`<button class="tchip" data-tpl="${esc(t.id)}">${t.emoji||"📋"} ${esc(t.name)}</button>`).join("")+
+  r.innerHTML=`<button class="tchip" id="docBtn" style="border-color:#8338ec;color:#8338ec">📄 מדף / צילום</button><span style="flex:none;align-self:center;font-size:14px;font-weight:700;color:var(--muted)">📋 קבועות:</span>`+tpls().map(t=>`<button class="tchip" data-tpl="${esc(t.id)}">${t.emoji||"📋"} ${esc(t.name)}</button>`).join("")+
     `<button class="tchip add" id="tplMng">${tpls().length?"⚙️ ניהול":"➕ צור רשימה קבועה"}</button>`;
-  $$("#tplRow [data-tpl]").forEach(b=>b.onclick=()=>tplUse(b.dataset.tpl));$("#tplMng").onclick=tplManager}
+  $$("#tplRow [data-tpl]").forEach(b=>b.onclick=()=>tplUse(b.dataset.tpl));$("#docBtn").onclick=docModal;$("#tplMng").onclick=tplManager}
 const inList=it=>LIST.some(i=>!i.done&&((it.bc&&i.bc===it.bc)||norm(i.name)===norm(it.name)));
 function tplUse(id){const t=tpls().find(x=>x.id===id);if(!t)return;const on=t.items.map(it=>!inList(it));
   const draw=()=>{const n=on.filter(Boolean).length;
@@ -2155,6 +2159,38 @@ $("#alSave").addEventListener("click",()=>{const ph=$("#alPh").value.trim();if(!
   const pr=AL_SEL&&AL_SEL.name===$("#alPr").value?AL_SEL:($("#alPr").value.trim()?{name:$("#alPr").value.trim(),bc:""}:null);if(!pr)return toast("בחר את המוצר");
   if(!aliasSave(ph,pr))return toast("השם זהה לשם המוצר");$("#alPh").value="";$("#alPr").value="";AL_SEL=null;renderAliases();toast(`🧠 למדתי: "${ph}" = ${pr.name}`)});
 
+/* ---------- ייבוא רשימה מדף / צילום מסך / טקסט ---------- */
+const cleanListText=t=>String(t||"").split(/\n+/).map(l=>l.replace(/\[\d{1,2}[:.]\d{2}[^\]]*\]\s*/,"").replace(/^[^:\d]{1,20}:\s+/,"").replace(/^(?:רשימת קניות|רשימה|קניות|לקנות|צריך לקנות)\s*:?\s*$/,"").replace(/^\s*(?:[-*•·☐☑✓✔✅▪◦>]+|\d{1,2}[.)]\s)\s*/,"").replace(/\s*[-–:]?\s*₪?\s*\d+([.,]\d+)?\s*₪?\s*$/,"").replace(/\[\d{1,2}[:.]\d{2}.*?\]|\d{1,2}:\d{2}/g,"").trim()).filter(l=>l&&l.length<60).join(", ");
+const DOC_PROMPT=`This image shows a SHOPPING LIST in Hebrew: a handwritten note, a printed page, or a screenshot of a chat/notes app (WhatsApp, Notes, etc).
+Extract ONLY the grocery/household items to buy, in order. Keep each name as written (fix obvious handwriting/OCR mistakes to the most likely Hebrew product name).
+Quantity: number written next to the item (e.g. "2 חלב", "חלב x2", "חלב (2)"), or kilograms when קילו/ק"ג/גרם is written (convert grams to kg). Default 1.
+IGNORE: crossed-out / checked-off items, prices, dates, times, sender names, chat UI text, headings like "רשימת קניות".
+Return ONLY JSON: [{"name":"...","qty":1,"kg":false}]`;
+function docModal(){const ok=aiOK();
+  openModal(`<h2 style="margin:0 0 6px">📄 רשימה מדף או מצילום</h2>
+   <p style="margin:0 0 10px;color:var(--muted);font-size:14px">פתק בכתב יד, דף מודפס או צילום מסך של ווטסאפ / פתקים</p>
+   <div class="row" style="gap:8px">
+     <label class="btn" style="flex:1;background:linear-gradient(135deg,#3a86ff,#8338ec);color:#fff;cursor:pointer;justify-content:center;font-size:17px">📸 צלם דף<input type="file" id="docCam" accept="image/*" capture="environment" class="hide"></label>
+     <label class="btn" style="flex:1;background:linear-gradient(135deg,#ff5d8f,#ff9f1c);color:#fff;cursor:pointer;justify-content:center;font-size:17px">🖼️ צילום מסך<input type="file" id="docImg" accept="image/*" multiple class="hide"></label>
+   </div>
+   ${ok?"":`<div class="promo" style="margin-top:10px">💡 קריאה מתמונה צריכה מפתח API (⚙️ הגדרות).<br>בינתיים: באייפון <b>לחיצה ארוכה על הטקסט בתמונה ← העתק</b> והדבק כאן למטה 👇</div>`}
+   <div style="margin-top:12px;font-weight:700">📋 או הדבק טקסט של רשימה</div>
+   <textarea id="docTxt" rows="4" placeholder="למשל:&#10;חלב&#10;2 לחם&#10;קילו עגבניות" style="font-size:17px;margin-top:6px"></textarea>
+   <div class="row" style="margin-top:8px;gap:8px"><button class="btn gray" id="docPaste" style="flex:1">📋 הדבק</button><button class="btn green" id="docGo" style="flex:2;font-size:17px">✅ קרא את הרשימה</button></div>
+   <button class="btn gray" data-close style="width:100%;margin-top:8px">ביטול</button>`);
+  const onImg=async e=>{const F=[...e.target.files];e.target.value="";if(!F.length)return;
+    if(!aiOK())return toast("⚠️ קריאה מתמונה צריכה מפתח API – אפשר להעתיק את הטקסט מהתמונה ולהדביק");
+    openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#8338ec;border-top-color:transparent"></span><br><br>📄 קורא את הרשימה מ${F.length>1?F.length+" תמונות":"התמונה"}…</div>`);
+    try{const blobs=[];for(const f of F.slice(0,4))blobs.push(await shrink(f));const q=DOC_PROMPT+"\n"+usualList();
+      const t=sample&&aiImages?(await sample(q,{images:blobs,modelTier:"quick",cache:false})).text:await apiRead(q,blobs,getKey());
+      const a=JSON.parse(String(t).slice(String(t).indexOf("["),String(t).lastIndexOf("]")+1));
+      if(!a.length){toast("😕 לא מצאתי רשימה בתמונה");return docModal()}
+      const items=aiItems(a);voiceConfirm(a.map(x=>(x.qty&&x.qty!=1?x.qty+" ":"")+x.name).join(", "),{doc:true,items})}
+    catch(err){toast(err&&err.api?err.api:"⚠️ לא הצלחתי לקרוא את התמונה – נסה צילום ברור יותר");docModal()}};
+  $("#docCam").onchange=onImg;$("#docImg").onchange=onImg;
+  $("#docPaste").onclick=async()=>{try{$("#docTxt").value=await navigator.clipboard.readText()}catch(e){toast("לחץ לחיצה ארוכה בתיבה ← הדבק")}};
+  $("#docGo").onclick=()=>{const t=cleanListText($("#docTxt").value);if(!t)return toast("הדבק או כתוב רשימה");voiceConfirm(t,{doc:true})}}
+
 /* ---------- סיכום חודשי ---------- */
 const HMON=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const ymName=ym=>HMON[+ym.slice(5,7)-1]+" "+ym.slice(0,4);
@@ -2260,7 +2296,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-172402";
+const APP_VER="20261218-185641";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
