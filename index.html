@@ -136,6 +136,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .vtxt{min-height:64px;background:var(--soft);border-radius:14px;padding:12px;font-size:20px;font-weight:700;line-height:1.5;text-align:center}.vtxt .int{color:var(--muted);font-weight:500}
 .vrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.vrow input[type=checkbox]{width:26px;height:26px;flex:none}
 .vrow .nm{flex:1;min-width:0;cursor:pointer}.vrow .nm b{display:block;font-size:17px}.vrow .nm small{color:var(--muted);font-size:13px}.vrow.off{opacity:.45}
+.vkbsteps{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:16px;line-height:1.9}.vkbsteps b{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#ff5d8f;color:#fff;align-items:center;justify-content:center;font-size:14px;margin-inline-end:6px}
 .vch{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.vch em{width:100%;font-style:normal;font-size:13px;font-weight:700;color:#e8890c}
 .vch button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:5px 9px;font:600 13px/1.3 inherit;font-family:inherit;cursor:pointer;text-align:start;max-width:100%}
 .vch button:active{background:var(--soft)}
@@ -1797,7 +1798,8 @@ const stripVav=w=>w.length>2&&w[0]==="ו"?w.slice(1):w;
 function buyCount(){const c={};allLines().forEach(l=>{if(l.bc)c[l.bc]=(c[l.bc]||0)+1});return c}
 function vMatch(phrase,strict){const r=acSearch(phrase,30,{chain:true});const n=norm(phrase),ws=n.split(" ");
   const m=r.filter(x=>x.n.includes(n)||(!strict&&ws.every(w=>x.n.split(" ").some(t=>t.startsWith(w)))));const C=buyCount();
-  return m.sort((a,b)=>(b.mine?1:0)-(a.mine?1:0)||(C[b.bc]||0)-(C[a.bc]||0)).slice(0,12)}
+  const rk=x=>{const t=x.n.split(" ");return (ws.every(w=>t.includes(w))?0:10)+(x.n.startsWith(n)?0:3)+x.n.length/40};
+  return m.sort((a,b)=>(b.mine?1:0)-(a.mine?1:0)||(C[b.bc]||0)-(C[a.bc]||0)||rk(a)-rk(b)).slice(0,12)}
 function vParseLocal(text){const out=[];
   String(text).replace(/[״"]/g,'"').split(/[,،.\n;]+|\s+(?:וגם|ואז|פלוס|גם)\s+/).forEach(chunk=>{
     let w=chunk.trim().split(/\s+/).filter(Boolean);let i=0;
@@ -1829,36 +1831,58 @@ Return ONLY JSON: [{"name":"...","qty":1,"kg":false}]`;
     if(!m.length){const w=norm(x.name).split(" ")[0];m=vMatch(w)}if(!m.length)m=acSearch(x.name,12,{chain:true});return {heard:String(x.name),q:+x.qty||1,kg:!!x.kg,m}})}
 const aiOK=()=>!!(sample||getKey());
 let VR=null;
-function voiceModal(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const VKB=KEY+"_vkb";
+function voiceModal(forceDirect){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let prefKb=false;try{prefKb=localStorage.getItem(VKB)==="1"}catch(e){}
   openModal(`<h2 style="margin:0 0 4px;text-align:center">🎤 מה צריך לקנות?</h2>
    <p id="vHint" style="margin:0 0 6px;text-align:center;color:var(--muted);font-size:15px">דבר רגיל, למשל: <b>"חלב, שני לחם, קילו עגבניות וקוטג'"</b></p>
    <button class="vmic" id="vMic" type="button" aria-label="התחל להקשיב">🎤</button>
    <div id="vState" style="text-align:center;font-weight:800;font-size:17px;margin-bottom:8px">לחץ על המיקרופון ודבר</div>
    <div class="vtxt" id="vTxt"></div>
-   <textarea id="vType" rows="3" class="hide" placeholder="לחץ על 🎤 שבמקלדת ודבר, או הקלד…" style="font-size:18px;margin-top:8px"></textarea>
-   <div class="row" style="margin-top:12px"><button class="btn green" id="vDone" style="font-size:17px">✅ סיימתי</button><button class="btn gray" id="vKb">⌨️ הקלדה</button><button class="btn gray" id="vX" data-close>ביטול</button></div>`);
-  let final="",interim="",silence=0,started=0,got=false,stopped=false;
+   <div id="vKbBox" class="hide">
+     <div class="vkbsteps"><div><b>1</b> לחץ על התיבה כדי לפתוח את המקלדת</div><div><b>2</b> לחץ על <span style="font-size:20px">🎤</span> בפינה התחתונה של המקלדת</div><div><b>3</b> דבר, ובסוף לחץ <b>✅ סיימתי</b></div></div>
+     <textarea id="vType" rows="3" placeholder="👆 לחץ כאן ואז על 🎤 במקלדת…" style="font-size:19px;margin-top:8px"></textarea>
+     <button class="btn gray small" id="vDirect" type="button" style="width:100%;margin-top:6px">🎤 לנסות שוב הקשבה ישירה</button>
+   </div>
+   <div class="row" style="margin-top:12px"><button class="btn green" id="vDone" style="font-size:17px">✅ סיימתי</button><button class="btn gray" id="vKb">⌨️ מיקרופון המקלדת</button><button class="btn gray" id="vX" data-close>ביטול</button></div>`);
+  let final="",interim="",silence=0,last=0,t0=0,got=false,stopped=false,audio=false,kb=false,restarts=0;
   window._vStop=()=>{stopped=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}window._vStop=null};
   const show=()=>{$("#vTxt").innerHTML=esc(final)+(interim?` <span class="int">${esc(interim)}</span>`:"")};
-  const kbMode=msg=>{try{VR&&VR.abort()}catch(e){}$("#vMic").classList.remove("on");$("#vType").classList.remove("hide");$("#vType").value=(final+" "+interim).trim();$("#vTxt").classList.add("hide");
-    $("#vState").textContent=msg||"⌨️ לחץ על 🎤 שבמקלדת ודבר";$("#vMic").classList.add("hide");$("#vKb").classList.add("hide");setTimeout(()=>$("#vType").focus(),100)};
-  const finish=()=>{if(stopped)return;stopped=true;window._vStop=null;clearInterval(silence);try{VR&&VR.stop()}catch(e){}
-    const t=($("#vType").classList.contains("hide")?(final+" "+interim):$("#vType").value).trim();
-    if(!t){stopped=false;$("#vState").textContent="לא שמעתי כלום – לחץ שוב על 🎤";$("#vMic").classList.remove("on");return}voiceConfirm(t)};
-  const start=()=>{if(!SR)return kbMode("⌨️ הדפדפן לא תומך בהקשבה – לחץ על 🎤 שבמקלדת ודבר");
-    try{VR=new SR();VR.lang="he-IL";VR.continuous=true;VR.interimResults=true;VR.maxAlternatives=1}catch(e){return kbMode()}
-    VR.onresult=e=>{interim="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)final=(final+" "+r[0].transcript).trim();else interim+=r[0].transcript}
-      got=true;started=Date.now();show();$("#vState").textContent="👂 מקשיב… סיים לדבר ואני אמשיך לבד"};
-    VR.onerror=e=>{if(e.error==="no-speech")return;if(/not-allowed|service-not-allowed|audio-capture/.test(e.error))kbMode(e.error==="audio-capture"?"⚠️ אין גישה למיקרופון – לחץ על 🎤 שבמקלדת":"⚠️ צריך לאשר מיקרופון – בינתיים לחץ על 🎤 שבמקלדת");};
-    VR.onend=()=>{if(!stopped&&!$("#vType").classList.contains("hide"))return;if(!stopped&&got)finish();else if(!stopped){$("#vMic").classList.remove("on");$("#vState").textContent="לחץ על המיקרופון ודבר"}};
-    try{VR.start()}catch(e){return kbMode()}
-    final="";interim="";got=false;started=Date.now();show();$("#vMic").classList.add("on");$("#vState").textContent="👂 מקשיב… דבר עכשיו";
-    clearInterval(silence);silence=setInterval(()=>{const idle=Date.now()-started;if(got&&idle>2200)finish();else if(!got&&idle>9000){clearInterval(silence);try{VR.stop()}catch(e){}}},250)};
-  $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on")){finish()}else start()};
-  $("#vDone").onclick=finish;$("#vKb").onclick=()=>kbMode();
+  const kbMode=(msg,remember)=>{kb=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}
+    if(remember)try{localStorage.setItem(VKB,"1")}catch(e){}
+    $("#vMic").classList.add("hide");$("#vTxt").classList.add("hide");$("#vKb").classList.add("hide");$("#vHint").classList.add("hide");$("#vKbBox").classList.remove("hide");
+    const ta=$("#vType");ta.value=(final+" "+interim).trim();$("#vState").textContent=msg||"⌨️ נשתמש במיקרופון של המקלדת";
+    try{ta.focus()}catch(e){}};
+  const finish=()=>{if(stopped)return;const t=(kb?$("#vType").value:(final+" "+interim)).trim();
+    if(!t){if(kb){$("#vState").textContent="👆 לחץ על התיבה ואז על 🎤 במקלדת";return}$("#vState").textContent="לא שמעתי כלום – לחץ שוב על 🎤";$("#vMic").classList.remove("on");clearInterval(silence);try{VR&&VR.abort()}catch(e){}return}
+    stopped=true;window._vStop=null;clearInterval(silence);try{VR&&VR.stop()}catch(e){}voiceConfirm(t)};
+  const fail=why=>kbMode(why+" – נשתמש במיקרופון של המקלדת (עובד תמיד) 👇",true);
+  const listen=()=>{try{VR=new SR();VR.lang="he-IL";VR.continuous=!IS_IOS;VR.interimResults=true;VR.maxAlternatives=1}catch(e){return fail("⚠️ ההקשבה הישירה לא זמינה")}
+    VR.onaudiostart=()=>{audio=true;$("#vState").textContent="👂 מקשיב… דבר עכשיו"};
+    VR.onspeechstart=()=>{audio=true;last=Date.now()};
+    VR.onresult=e=>{let it="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)final=(final+" "+r[0].transcript).trim();else it+=r[0].transcript}
+      interim=it;got=true;audio=true;last=Date.now();show();$("#vState").textContent="👂 מקשיב… כשתסיים לדבר אמשיך לבד"};
+    VR.onerror=e=>{if(stopped||kb)return;if(e.error==="no-speech"||e.error==="aborted")return;
+      if(/not-allowed|service-not-allowed/.test(e.error))return fail(IS_IOS?"⚠️ ההקשבה חסומה (בדוק: הגדרות ← Siri ← הכתבה)":"⚠️ אין הרשאה למיקרופון");
+      if(e.error==="audio-capture")return fail("⚠️ אין גישה למיקרופון");if(e.error==="network")return fail("⚠️ אין חיבור לשירות הזיהוי")};
+    VR.onend=()=>{if(stopped||kb)return;if(interim){final=(final+" "+interim).trim();interim="";show()}
+      if(got&&Date.now()-last>1800)return finish();
+      if(restarts++<12&&Date.now()-t0<45000){try{listen()}catch(e){fail("⚠️ ההקשבה נעצרה")}}else if(got)finish();else fail("😕 לא שמעתי אף מילה")};
+    VR.start()};
+  const start=()=>{if(!SR)return kbMode("⌨️ הדפדפן הזה לא מקשיב ישירות – נשתמש במיקרופון של המקלדת",false);
+    final="";interim="";got=false;audio=false;restarts=0;stopped=false;t0=last=Date.now();show();$("#vMic").classList.add("on");$("#vState").textContent="⏳ מפעיל מיקרופון…";
+    try{listen()}catch(e){return fail("⚠️ לא הצלחתי להפעיל את המיקרופון")}
+    clearInterval(silence);silence=setInterval(()=>{if(stopped||kb)return clearInterval(silence);const now=Date.now();
+      if(!audio&&now-t0>3500)return fail("😕 המיקרופון הישיר לא עובד בטלפון הזה");
+      if(got&&now-last>2200)return finish();
+      if(audio&&!got&&now-t0>9000)return fail("😕 לא שמעתי אף מילה")},250)};
+  $("#vMic").onclick=()=>{if($("#vMic").classList.contains("on"))finish();else start()};
+  $("#vDone").onclick=finish;$("#vKb").onclick=()=>kbMode("⌨️ נשתמש במיקרופון של המקלדת",true);
+  $("#vDirect").onclick=()=>{try{localStorage.removeItem(VKB)}catch(e){}voiceModal(true)};
   $("#vX").addEventListener("click",()=>{stopped=true;clearInterval(silence);try{VR&&VR.abort()}catch(e){}});
   $("#vType").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();finish()}});
-  start()}
+  if(prefKb&&!forceDirect)kbMode("⌨️ לחץ על התיבה ואז על 🎤 במקלדת",false);else start()}
 async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
   openModal(`<div class="empty" style="padding:30px"><span class="spin" style="border-color:#ff5d8f;border-top-color:transparent"></span><br><br>🧠 מבין מה אמרת…<br><b>"${esc(text)}"</b></div>`);
   let items=null;if(aiOK()){try{items=await vParseAI(text)}catch(e){items=null}}
@@ -1889,7 +1913,7 @@ async function voiceConfirm(text){try{VR&&VR.abort()}catch(e){}
         else LIST.push({id:"i"+Date.now()+Math.random().toString(36).slice(2,6),name:r.name,bc:r.bc||"",price:r.x&&r.x.price?+r.x.price:0,unit:r.kg?"ק״ג":"יח׳",qty:r.q,done:false});c++});
       putList();closeModal();if(CUR_TAB!=="list")$('.tabs [data-tab="list"]').click();toast(`✅ נוספו ${c} מוצרים לרשימה`)}};
   draw()}
-$("#micBtn").addEventListener("click",voiceModal);$("#hMic").addEventListener("click",voiceModal);
+$("#micBtn").addEventListener("click",()=>voiceModal());$("#hMic").addEventListener("click",()=>voiceModal());
 
 /* ---------- רשימות קבועות ---------- */
 const TPL_EMO=["🗓️","🕯️","🎉","🥗","🧹","👶","🍖","🏖️","🛒","⭐"];
@@ -2117,7 +2141,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-153813";
+const APP_VER="20261218-154618";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
