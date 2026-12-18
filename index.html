@@ -246,7 +246,7 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
       <div class="row"><label style="flex:3">או כתוב מה צריך<input id="liNew" autocomplete="off" placeholder="מה צריך לקנות?" inputmode="search"></label><button class="btn green" id="liAdd">➕ הוסף</button></div>
       <div class="row" style="margin-top:14px;gap:8px">
         <label id="shopWrap" class="hide" style="flex:3;min-width:170px;font-size:14px;color:var(--muted);font-weight:600">🏪 אני קונה ב־<select id="shopAt"></select></label>
-        <label style="flex:2;min-width:130px;font-size:14px;color:var(--muted);font-weight:600">📍 עיר<input id="shopCity" placeholder="למשל: תל אביב" autocomplete="off"></label>
+        <label style="flex:2;min-width:130px;font-size:14px;color:var(--muted);font-weight:600">📍 עיר<span style="display:flex;gap:6px"><input id="shopCity" placeholder="למשל: תל אביב" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="gpsBtn" class="btn small" title="העיר שבה אני נמצא עכשיו" aria-label="העיר שבה אני נמצא עכשיו (GPS)" style="flex:none;background:#3a86ff;min-width:48px">🎯</button></span></label>
       </div>
       <div id="branchBox"></div>
       <div id="liSum"></div>
@@ -1558,6 +1558,25 @@ const IL_CITIES=["ירושלים", "תל אביב-יפו", "חיפה", "ראשו
   document.addEventListener("click",e=>{if(box&&!host.contains(e.target))close()},true);
 }
 
+/* ---------- עיר לפי GPS ---------- */
+let gpsDone=0,gpsBusy=false;
+async function revGeo(la,lo){let c="";
+  try{const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=he`)).json();c=j.city||j.locality||""}catch(e){}
+  if(!c||/[a-z]/i.test(c))try{const j=await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${la}&lon=${lo}&accept-language=he&zoom=12`)).json();const a=j.address||{};c=a.city||a.town||a.village||a.municipality||c}catch(e){}
+  return c}
+function gpsCity(manual){if(gpsBusy)return;if(!navigator.geolocation){if(manual)toast("⚠️ אין GPS במכשיר הזה");return}
+  gpsBusy=true;const b=$("#gpsBtn");if(manual&&b)b.innerHTML='<span class="spin"></span>';
+  const done=()=>{gpsBusy=false;if(b)b.textContent="🎯"};
+  navigator.geolocation.getCurrentPosition(async pos=>{const c=await revGeo(pos.coords.latitude.toFixed(4),pos.coords.longitude.toFixed(4));done();
+      if(!c){if(manual)toast("⚠️ לא הצלחתי לזהות את העיר");return}
+      const cn=cityN(c),m=IL_CITIES.find(x=>cityN(x)===cn)||IL_CITIES.find(x=>cityN(x).startsWith(cn)||cn.startsWith(cityN(x)))||c;
+      gpsDone=Date.now();
+      document.body.click();if(m!==CFG.shopCity){CFG.shopCity=m;$("#shopCity").value=m;putCfg();toast("📍 אתה נמצא ב"+m)}else if(manual)toast("📍 אתה נמצא ב"+m)},
+    err=>{done();if(manual)toast(err.code===1?"⚠️ צריך לאשר לאפליקציה גישה למיקום (הגדרות הטלפון ← פרטיות ← שירותי מיקום)":"⚠️ לא הצלחתי לאתר מיקום – נסה שוב")},
+    {enableHighAccuracy:false,timeout:15000,maximumAge:300000})}
+$("#gpsBtn").addEventListener("click",()=>gpsCity(true));
+$$('.tabs [data-tab="list"]').forEach(b=>b.addEventListener("click",()=>{if(Date.now()-gpsDone>10*60000)gpsCity(false)}));
+
 /* ---------- סריקה בשדות החיפוש ---------- */
 const bcName=code=>{const K=knownProducts(),p=K[code]||Object.values(K).find(x=>x.bc.replace(/^0+/,"")===String(code).replace(/^0+/,""));if(p)return {bc:p.bc,name:p.name,mine:true};const d=pdbGet(code);return d?{bc:code,name:d.name,mine:false}:null};
 $("#pScan").addEventListener("click",()=>scanCode(code=>{const f=bcName(code);$("#pText").value=f&&f.mine?f.bc:code;renderProducts();
@@ -1692,7 +1711,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-045858";
+const APP_VER="20261218-050423";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
