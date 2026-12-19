@@ -385,6 +385,8 @@ button[style*="gradient"],.btn[style*="gradient"],label.btn[style*="gradient"]{b
 button[style*="background:#8338ec"],button[style*="background:#3a86ff"],.btn[style*="background:#8338ec"],.btn[style*="background:#3a86ff"]{background:var(--teal)!important;color:#fff!important}
 [style*="solid #8338ec"],[style*="solid #3a86ff"]{border-color:var(--line)!important;border-width:1px!important}
 #aboutBtn2,.aboutbig{background:var(--card)!important;color:var(--teal)!important;border:1px solid var(--line)!important}
+
+.smscan{flex:none;width:54px;height:54px;min-height:54px;padding:0;border-radius:50%;border:0;background:var(--teal);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,148,136,.35);cursor:pointer}
 </style>
 <header class="top">
   <button id="homeBack" type="button" class="tb hide" aria-label="חזרה למסך הבית">→ בית</button>
@@ -718,7 +720,12 @@ try{const c=JSON.parse(localStorage.getItem(KEY+"_cfg"));if(c)CFG={...CFG,...c};
 let cfgBusy=Promise.resolve(),listBusy=Promise.resolve();
 function putCfg(){try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}syncQueue("cfg",cfgShared());
   if(db){const data=JSON.parse(JSON.stringify(CFG));cfgBusy=cfgBusy.then(()=>db.doc("config/main").set(data)).catch(()=>toast("⚠️ השמירה נכשלה"))}renderAll()}
-function putList(){try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}catch(e){}syncQueue("list",LIST);
+let SM_PEND=null;
+function smSnap(){const o={};LIST.forEach(x=>o[x.id]=+x.qty||1);return o}
+function smMark(sn){for(const x of LIST){if(x.done)continue;const q=+x.qty||1;
+    if(!(x.id in sn)){x.done=true;toast("🛒 נכנס לעגלה: "+x.name);return true}
+    if(q>sn[x.id]){x.qty=sn[x.id];x.done=true;toast("🛒 סומן בעגלה: "+x.name);return true}}return false}
+function putList(){if(SM_PEND){const P=SM_PEND;SM_PEND=null;if(Date.now()-P.t<180000&&smMark(P.sn))setTimeout(()=>{if(!$("#shopMode").classList.contains("hide"))renderShopMode()},60)}try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}catch(e){}syncQueue("list",LIST);
   if(db){const data={items:JSON.parse(JSON.stringify(LIST))};listBusy=listBusy.then(()=>db.doc("config/list").set(data)).catch(()=>toast("⚠️ השמירה נכשלה"))}renderList()}
 /* ---------- סנכרון משפחתי דרך גוגל שיטס ---------- */
 const GS_CODE="// סנכרון \"הקניות שלי\" – להדביק ב-Apps Script של גיליון גוגל ולפרוס כאפליקציית אינטרנט\nconst SH='data';\nfunction sheet_(){const ss=SpreadsheetApp.getActive();return ss.getSheetByName(SH)||ss.insertSheet(SH)}\nfunction out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}\nfunction auth_(k){const p=PropertiesService.getScriptProperties();let s=p.getProperty('KEY');\n  if(!s&&k&&String(k).length>=16){p.setProperty('KEY',String(k));s=String(k)}return !!s&&k===s}\nfunction doGet(e){const k=e.parameter.k;if(!auth_(k))return out_({err:'key'});\n  const since=+e.parameter.since||0,sh=sheet_(),now=Date.now(),rows=[];\n  if(sh.getLastRow()){sh.getDataRange().getValues().forEach(r=>{if(!r[0]||+r[1]<=since)return;\n    rows.push({id:String(r[0]),ts:+r[1],del:!!r[2],json:r.slice(3).map(c=>String(c).slice(1)).join('')})})}\n  return out_({ok:1,now:now,rows:rows})}\nfunction doPost(e){const b=JSON.parse(e.postData.contents);if(!auth_(b.k))return out_({err:'key'});\n  const lock=LockService.getScriptLock();lock.waitLock(25000);\n  try{const sh=sheet_(),n=sh.getLastRow(),idx={};\n    if(n)sh.getRange(1,1,n,1).getValues().forEach((r,i)=>{idx[r[0]]=i+1});\n    let ts=Date.now();\n    (b.puts||[]).forEach(p=>{const j=p.del?'':String(p.json||''),parts=[];for(let i=0;i<j.length;i+=40000)parts.push('~'+j.slice(i,i+40000));\n      const row=[String(p.id),ts,p.del?1:''].concat(parts);let r=idx[p.id];if(!r){r=sh.getLastRow()+1;idx[p.id]=r}\n      const w=Math.max(sh.getLastColumn(),row.length);sh.getRange(r,1,1,w).clearContent();\n      const rg=sh.getRange(r,1,1,row.length);rg.setNumberFormat('@');rg.setValues([row]);ts++});\n    return out_({ok:1,now:ts})}finally{lock.releaseLock()}}\n";
@@ -2284,7 +2291,7 @@ const CAT_KW=[
  ["ניקיון וטיפוח","סבון שמפו מרכך אקונומיקה כלים כביסה מגבונ טואלט ניקוי מטהר דאודורנט משחת מברשת טיטול חיתול אשפה ספוג סנו פיירי כלור מרסס תחבוש צמר פדים קרם ג'ל מלבין מטאטא טישו מפיות כפפת כפפות מסיר נייר שקיות סקוטש"],
  ["משקאות","מים מינרלים קולה ספרייט פאנטה מיץ משקה בירה יין סודה נביעות פריגת טרופית קפה תה נס נסקפה אנרגיה fuze זירו נקטר תרכיז ליטר-משקה ערק וודקה ויסקי מרלו קברנה שרדונה מוסקטו"],
  ["מוצרי חלב וביצים","חלב גבינ קוטג יוגורט לבן שמנת חמאה ביצים ביצה מעדן אשל לבנה בולגרית צהובה מוצרלה פודינג דנונה מילקי =שוקו גיל פרילי יופלה"],
- ["בשר ודגים","בשר עוף חזה שניצל כרעיים כנפיים פרגית הודו נקני קבב המבורגר דג דגים סלמון אמנון לברק פילה צלע אנטריקוט טחון קציצ נאגטס כבד שוקיים פסטרמה קורקבן סלמי פרגיות"],
+ ["בשר ודגים","בשר עוף חזה שניצל כרעיים כנפיים פרגית הודו נקני קבב המבורגר דג דגים סלמון אמנון לברק פילה צלע אנטריקוט טחון קציצ נאגטס כבד שוקיים מרגז סטייק אסאדו פסטרמה קורקבן סלמי פרגיות"],
  ["חטיפים ומתוקים","במבה ביסלי חטיף שוקולד סוכרי וופל ממתק גלידה ציפס צ'יפס דוריטוס תפוציפס אפרופו קליק מסטיק חלבה בייגלה פופקורן עוגי ביסקוויט"],
  ["מאפים ועוגיות","לחם פיתה פיתות לחמני חלה חלות בגט עוג מאפ קרואסון רוגלך בורקס טורטיי לאפה קרקר פריכיות מצות"],
  ["מזווה","אורז פסטה ספגטי קמח סוכר מלח שמן טונה שימור רסק קטשופ מיונז חומוס טחינה קורנפלקס דגני קטניות עדשים שעועית פתיתים תבלין פפריקה רוטב ריבה דבש ממרח אבקת שקדי קוסקוס זיתים חמוצים מרק סוכרזית קישוט אפונה תערובת גרנולה שימורי פירורי"],
@@ -2317,9 +2324,10 @@ function renderShopMode(){const el=$("#shopMode");if(el.classList.contains("hide
       return rest.length?`<div class="smdone">✅ סיימת ב${esc(planName(SM_AT))}!<br><span style="font-size:17px">נשארו ${rest.length} מוצרים ב${esc(planName(nx))}</span><br><button class="btn" data-smat="${esc(nx)}" style="width:100%;margin-top:14px;font-size:19px;background:#3a86ff;color:#fff">➡️ עוברים ל${esc(planName(nx))}</button></div>`
       :`<div class="smdone">🎉 כל הכבוד – הכול בעגלה!<br><button class="btn green" id="smFin" style="width:100%;margin-top:14px;font-size:19px">✅ סיימתי קנייה</button></div>`})()}
     ${done.length?`<div class="smsec" style="margin-top:22px">✅ בעגלה (${done.length}) <small style="color:var(--muted);font-weight:600">· לחיצה מחזירה</small></div>`+done.map(row).join(""):""}
-    <div style="margin:18px 12px"><div class="acwrap"><input id="smAdd" placeholder="➕ שכחתי משהו? כתוב כאן…" autocomplete="off" style="font-size:17px"></div></div>`;
+    <div style="margin:18px 12px;display:flex;gap:8px;align-items:center"><div class="acwrap" style="flex:1;min-width:0"><input id="smAdd" placeholder="➕ שכחתי משהו? כתוב או סרוק…" autocomplete="off" style="font-size:17px"></div><button type="button" id="smScan" class="smscan" aria-label="סרוק ברקוד של מוצר ששכחתי"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></button></div>`;
   $("#smX").onclick=shopModeClose;if($("#smFin"))$("#smFin").onclick=()=>{shopModeClose();$("#liClear").click()};
   attachAC($("#smAdd"),(x,inp)=>{inp.value="";listAddItem(x);renderShopMode()},{chain:true});
+  $("#smScan").addEventListener("click",()=>scanCode(code=>{SM_PEND={sn:smSnap(),t:Date.now()};onBarcode(code)},true));
   $("#smAdd").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.value.trim()){addToList(e.target.value.trim(),"");putList();renderShopMode()}})}
 function smToggle(x){x.done=!x.done;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}putList();renderShopMode()}
 function smCard(x){const MS=myStore(CFG.shopAt),p=smPrice(x),pr=x.bc&&!MS?(CFG.shopAt?promoAt(x.bc,CFG.shopAt):promosFor(x.bc)):[];
@@ -2602,7 +2610,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261219-170047";
+const APP_VER="20261219-171757";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
