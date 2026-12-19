@@ -387,6 +387,16 @@ button[style*="background:#8338ec"],button[style*="background:#3a86ff"],.btn[sty
 #aboutBtn2,.aboutbig{background:var(--card)!important;color:var(--teal)!important;border:1px solid var(--line)!important}
 
 .smscan{flex:none;width:54px;height:54px;min-height:54px;padding:0;border-radius:50%;border:0;background:var(--teal);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(15,148,136,.35);cursor:pointer}
+
+.unpl{display:inline-block;margin-inline-start:6px;font-style:normal;font-size:12px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:999px;padding:2px 8px;vertical-align:middle}
+.unplbox{border:1px solid #f4c46a;background:#fffbeb;border-radius:14px;padding:12px;margin:0 0 14px;color:#3b2a06}
+.ubh{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:17px}.ubh b{color:#b45309;font-size:20px}
+.ubs{font-size:13.5px;font-weight:700;color:#8a6a1f;margin:2px 0 8px}
+.ubl div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px dashed #f1d79a;font-size:15px}.ubl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ubp{margin-top:8px;padding-top:8px;border-top:1px solid #f1d79a;font-size:14px}
+@media (prefers-color-scheme:dark){.unpl{background:#4a3410;color:#fbbf24}.unplbox{background:#2a2110;border-color:#6b4f12;color:#fde7b0}.ubh b{color:#fbbf24}.ubs{color:#d6b46a}.ubl div,.ubp{border-color:#5a4512}}
+
+.smunpl{margin-top:6px;font-size:14.5px;font-weight:800;background:rgba(255,255,255,.18);border-radius:10px;padding:5px 10px;display:inline-block}
 </style>
 <header class="top">
   <button id="homeBack" type="button" class="tb hide" aria-label="חזרה למסך הבית">→ בית</button>
@@ -720,12 +730,12 @@ try{const c=JSON.parse(localStorage.getItem(KEY+"_cfg"));if(c)CFG={...CFG,...c};
 let cfgBusy=Promise.resolve(),listBusy=Promise.resolve();
 function putCfg(){try{localStorage.setItem(KEY+"_cfg",JSON.stringify(CFG))}catch(e){}syncQueue("cfg",cfgShared());
   if(db){const data=JSON.parse(JSON.stringify(CFG));cfgBusy=cfgBusy.then(()=>db.doc("config/main").set(data)).catch(()=>toast("⚠️ השמירה נכשלה"))}renderAll()}
-let SM_PEND=null;
+let SM_PEND=null,SM_IDS=null;
 function smSnap(){const o={};LIST.forEach(x=>o[x.id]=+x.qty||1);return o}
 function smMark(sn){for(const x of LIST){if(x.done)continue;const q=+x.qty||1;
     if(!(x.id in sn)){x.done=true;toast("🛒 נכנס לעגלה: "+x.name);return true}
     if(q>sn[x.id]){x.qty=sn[x.id];x.done=true;toast("🛒 סומן בעגלה: "+x.name);return true}}return false}
-function putList(){if(SM_PEND){const P=SM_PEND;SM_PEND=null;if(Date.now()-P.t<180000&&smMark(P.sn))setTimeout(()=>{if(!$("#shopMode").classList.contains("hide"))renderShopMode()},60)}try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}catch(e){}syncQueue("list",LIST);
+function putList(){if(SM_IDS&&!$("#shopMode").classList.contains("hide"))LIST.forEach(x=>{if(!SM_IDS.has(x.id)){x.unpl=1;SM_IDS.add(x.id)}});if(SM_PEND){const P=SM_PEND;SM_PEND=null;if(Date.now()-P.t<180000&&smMark(P.sn))setTimeout(()=>{if(!$("#shopMode").classList.contains("hide"))renderShopMode()},60)}try{localStorage.setItem(KEY+"_list",JSON.stringify(LIST))}catch(e){}syncQueue("list",LIST);
   if(db){const data={items:JSON.parse(JSON.stringify(LIST))};listBusy=listBusy.then(()=>db.doc("config/list").set(data)).catch(()=>toast("⚠️ השמירה נכשלה"))}renderList()}
 /* ---------- סנכרון משפחתי דרך גוגל שיטס ---------- */
 const GS_CODE="// סנכרון \"הקניות שלי\" – להדביק ב-Apps Script של גיליון גוגל ולפרוס כאפליקציית אינטרנט\nconst SH='data';\nfunction sheet_(){const ss=SpreadsheetApp.getActive();return ss.getSheetByName(SH)||ss.insertSheet(SH)}\nfunction out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}\nfunction auth_(k){const p=PropertiesService.getScriptProperties();let s=p.getProperty('KEY');\n  if(!s&&k&&String(k).length>=16){p.setProperty('KEY',String(k));s=String(k)}return !!s&&k===s}\nfunction doGet(e){const k=e.parameter.k;if(!auth_(k))return out_({err:'key'});\n  const since=+e.parameter.since||0,sh=sheet_(),now=Date.now(),rows=[];\n  if(sh.getLastRow()){sh.getDataRange().getValues().forEach(r=>{if(!r[0]||+r[1]<=since)return;\n    rows.push({id:String(r[0]),ts:+r[1],del:!!r[2],json:r.slice(3).map(c=>String(c).slice(1)).join('')})})}\n  return out_({ok:1,now:now,rows:rows})}\nfunction doPost(e){const b=JSON.parse(e.postData.contents);if(!auth_(b.k))return out_({err:'key'});\n  const lock=LockService.getScriptLock();lock.waitLock(25000);\n  try{const sh=sheet_(),n=sh.getLastRow(),idx={};\n    if(n)sh.getRange(1,1,n,1).getValues().forEach((r,i)=>{idx[r[0]]=i+1});\n    let ts=Date.now();\n    (b.puts||[]).forEach(p=>{const j=p.del?'':String(p.json||''),parts=[];for(let i=0;i<j.length;i+=40000)parts.push('~'+j.slice(i,i+40000));\n      const row=[String(p.id),ts,p.del?1:''].concat(parts);let r=idx[p.id];if(!r){r=sh.getLastRow()+1;idx[p.id]=r}\n      const w=Math.max(sh.getLastColumn(),row.length);sh.getRange(r,1,1,w).clearContent();\n      const rg=sh.getRange(r,1,1,row.length);rg.setNumberFormat('@');rg.setValues([row]);ts++});\n    return out_({ok:1,now:ts})}finally{lock.releaseLock()}}\n";
@@ -1784,11 +1794,16 @@ function undoToast(msg){document.querySelectorAll(".toast").forEach(x=>x.remove(
   d.innerHTML=`<span>${esc(msg)}</span><button class="btn small" style="background:#ffd23f;color:#2b1030">↩️ בטל</button>`;
   d.querySelector("button").onclick=()=>{if(LIST_UNDO){LIST=LIST_UNDO;LIST_UNDO=null;putList();toast("↩️ הרשימה שוחזרה")}d.remove()};document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
 function clearCart(){const n=LIST.filter(x=>x.done).length;LIST_UNDO=JSON.parse(JSON.stringify(LIST));LIST=LIST.filter(x=>!x.done);putList();return n}
+function unplHtml(cart,tot){const U=cart.filter(x=>x.unpl);if(!U.length)return "";const ut=U.reduce((s,x)=>s+listPriceAt(x)*qOf(x),0),pt=tot-ut,pc=tot>0?Math.round(ut/tot*100):0;
+  return `<div class="unplbox"><div class="ubh"><span>🛍️ קניות לא מתוכננות</span><b>${money(ut)}</b></div>
+    <div class="ubs">${U.length} מוצרים שלא היו ברשימה${tot>0?` · ${pc}% מהקנייה`:""}</div>
+    <div class="ubl">${U.map(x=>{const p=listPriceAt(x)*qOf(x);return `<div><span>${esc(x.name)}${qOf(x)>1?` × ${qOf(x)}`:""}</span><b>${p?money(p):"—"}</b></div>`}).join("")}</div>
+    <div class="ubp">📋 לפי הרשימה: <b>${money(pt)}</b> · ➕ מחוץ לרשימה: <b>${money(ut)}</b></div></div>`}
 $("#liClear").addEventListener("click",()=>{
   const cart=LIST.filter(x=>x.done);if(!cart.length)return toast("אין מוצרים מסומנים בעגלה");
   const shop=CFG.shopAt?short(CFG.shopAt):"",tot=cart.reduce((s,x)=>s+listPriceAt(x)*qOf(x),0);
   openModal(`<h2 style="margin-top:0">🎉 סיימת קנייה${shop?" ב"+esc(shop):""}!</h2>
-    <p style="margin:0 0 12px">${cart.length} מוצרים בעגלה · בערך ${money(tot)}</p>
+    <p style="margin:0 0 12px">${cart.length} מוצרים בעגלה · בערך ${money(tot)}</p>${unplHtml(cart,tot)}
     <p style="margin:0 0 12px;font-weight:700">כדי שהקנייה תיכנס לדוח הצריכה – צלם את החשבונית:</p>
     <button class="btn green" id="finCam" style="width:100%;font-size:18px;min-height:56px">📸 צלם את החשבונית עכשיו</button>
     <button class="btn" id="finGal" style="width:100%;margin-top:8px">🖼️ בחר צילום חשבונית מהגלריה</button>
@@ -2304,7 +2319,7 @@ function deptOf(x){const K=knownProducts(),h=x.bc&&K[x.bc];if(h&&h.cat&&h.cat!==
 let WAKE=null;async function wakeOn(){try{if(navigator.wakeLock)WAKE=await navigator.wakeLock.request("screen")}catch(e){}}
 function wakeOff(){try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!$("#shopMode").classList.contains("hide"))wakeOn()});
-function shopModeOpen(){if(!LIST.length)return toast("הרשימה ריקה – הוסף קודם מוצרים");$("#shopMode").classList.remove("hide");document.body.style.overflow="hidden";wakeOn();renderShopMode()}
+function shopModeOpen(){if(!LIST.length)return toast("הרשימה ריקה – הוסף קודם מוצרים");SM_IDS=new Set(LIST.map(x=>x.id));$("#shopMode").classList.remove("hide");document.body.style.overflow="hidden";wakeOn();renderShopMode()}
 function shopModeClose(){$("#shopMode").classList.add("hide");document.body.style.overflow="";wakeOff();renderList()}
 let SM_AT=null;
 function renderShopMode(){const el=$("#shopMode");if(el.classList.contains("hide"))return;const MS=myStore(CFG.shopAt);
@@ -2313,12 +2328,12 @@ function renderShopMode(){const el=$("#shopMode");if(el.classList.contains("hide
   const inAt=x=>!ATS.length||SM_AT==="*"||x.at===SM_AT||!x.at;
   const left=LIST.filter(x=>!x.done&&inAt(x)),done=LIST.filter(x=>x.done),n=LIST.length,cart=done.reduce((s,x)=>s+smPrice(x)*qOf(x),0);
   const G={};left.forEach(x=>{const d=deptOf(x);(G[d]=G[d]||[]).push(x)});
-  const row=x=>`<div class="smit${x.done?" dn":""}" data-smt="${esc(x.id)}"><span class="ck" data-smck="1" role="checkbox" aria-checked="${x.done}" aria-label="בעגלה">${x.done?"✓":""}</span>${imgHtml(x.bc,1)}<span class="nm">${esc(x.name)}${smPrice(x)?`<small>${money(smPrice(x))}${isKg(x)?" לק״ג":""}${x.at&&SM_AT==="*"?" · 🧭 "+esc(planName(x.at)):""}</small>`:""}</span><span class="q">${isKg(x)?fq(qOf(x))+" ק״ג":"× "+qOf(x)}</span></div>`;
+  const row=x=>`<div class="smit${x.done?" dn":""}" data-smt="${esc(x.id)}"><span class="ck" data-smck="1" role="checkbox" aria-checked="${x.done}" aria-label="בעגלה">${x.done?"✓":""}</span>${imgHtml(x.bc,1)}<span class="nm">${esc(x.name)}${x.unpl?`<em class="unpl">לא מתוכנן</em>`:""}${smPrice(x)?`<small>${money(smPrice(x))}${isKg(x)?" לק״ג":""}${x.at&&SM_AT==="*"?" · 🧭 "+esc(planName(x.at)):""}</small>`:""}</span><span class="q">${isKg(x)?fq(qOf(x))+" ק״ג":"× "+qOf(x)}</span></div>`;
   const where=MS?MS.name:CFG.shopAt?short(CFG.shopAt):"";
   const atBar=ATS.length?`<div class="plchips" style="margin:8px 0 0">`+[["*","🧾 הכול"]].concat(ATS.map(a=>[a,"🏪 "+planName(a)])).map(([a,n])=>`<button data-smat="${esc(a)}" class="${SM_AT===a?"on":""}">${esc(n)} (${LIST.filter(x=>!x.done&&(a==="*"||x.at===a)).length})</button>`).join("")+`</div>`:"";
   el.innerHTML=`<div class="smh"><div class="top"><h2>🚶 ${ATS.length&&SM_AT!=="*"?"קונה ב"+esc(planName(SM_AT)):where?"קונה ב"+esc(where):"מצב קנייה"}</h2><button class="tb" id="smX" type="button" aria-label="יציאה ממצב קנייה">✖ יציאה</button></div>
     <div class="smbar"><div style="width:${n?done.length/n*100:0}%"></div></div>
-    <div class="stat"><span>✅ ${done.length} מתוך ${n}</span><span>🛒 ${money(cart)}</span></div>${atBar}</div>
+    <div class="stat"><span>✅ ${done.length} מתוך ${n}</span><span>🛒 ${money(cart)}</span></div>${(()=>{const U=done.filter(x=>x.unpl);if(!U.length)return "";const t=U.reduce((s,x)=>s+smPrice(x)*qOf(x),0);return `<div class="smunpl">➕ מחוץ לרשימה: ${U.length===1?"מוצר 1":U.length+" מוצרים"}${t?` · ${money(t)}`:""}</div>`})()}${atBar}</div>
     ${left.length?DEPT_ORDER.filter(d=>G[d]).map(d=>`<div class="smsec"><i style="background:${CATS[d]||"#999"}"></i>${DEPT_ICON[d]} ${esc(d)} <small style="color:var(--muted);font-weight:600">(${G[d].length})</small></div>`+G[d].map(row).join("")).join("")
       :(()=>{const rest=LIST.filter(x=>!x.done&&!inAt(x)),nx=[...new Set(rest.map(x=>x.at))][0];
       return rest.length?`<div class="smdone">✅ סיימת ב${esc(planName(SM_AT))}!<br><span style="font-size:17px">נשארו ${rest.length} מוצרים ב${esc(planName(nx))}</span><br><button class="btn" data-smat="${esc(nx)}" style="width:100%;margin-top:14px;font-size:19px;background:#3a86ff;color:#fff">➡️ עוברים ל${esc(planName(nx))}</button></div>`
@@ -2610,7 +2625,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261219-171757";
+const APP_VER="20261219-172721";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
