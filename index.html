@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="הקניות שלי">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ff7a59">
+<meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
@@ -228,6 +228,164 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 @media(max-width:600px){.tbl{font-size:14px}.bar .n{width:84px;font-size:13px}.bar .v{width:78px;font-size:13px}header.top h1{font-size:20px}}
 @media(max-height:700px) and (max-width:600px){.tile{min-height:122px;padding:12px 8px}.tile i{font-size:42px}.hello{margin-bottom:6px}.sumbar{padding:10px 14px}}
 </style>
+<style id="theme2">
+/* ===== עיצוב נקי לבן-טורקיז ===== */
+:root{--bg:light-dark(#f4f6f8,#0f1316);--card:light-dark(#ffffff,#192026);--ink:light-dark(#1d2630,#eef2f5);--muted:light-dark(#6b7684,#9aa7b3);
+  --line:light-dark(#e5e8ec,#2a323a);--soft:light-dark(#eef7f6,#1d2a2a);--field:light-dark(#ffffff,#141a1f);--nabg:light-dark(#fff1f1,#3a1d22);--armbg:light-dark(#dff3f0,#16332f);
+  --teal:#0f9488;--teal2:#14b8a6;--purple:#0f9488;--blue:#0f9488;--pink:#e5484d;--orange:#f59e0b;--green:#0f9488;--r:16px;--sh:0 1px 3px rgba(16,24,40,.06)}
+body{font-family:"Rubik","Segoe UI",Arial,sans-serif;background:var(--bg)}
+input,select,textarea{border:1.5px solid var(--line)!important;border-radius:12px!important;background:var(--field)!important;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--teal)!important;box-shadow:0 0 0 3px light-dark(rgba(15,148,136,.15),rgba(20,184,166,.25))}
+/* כותרת */
+header.top{background:var(--card);color:var(--ink);border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);min-height:58px}
+header.top h1{text-align:start;font-size:21px;font-weight:800;order:1;margin-inline-start:4px!important}
+#homeBack{order:3}#aboutBtn{order:2;margin-inline-start:auto}
+.tb{background:transparent;border:1.5px solid var(--line);color:var(--ink);border-radius:22px;min-height:40px;min-width:40px;font-size:15px;font-weight:700}
+#aboutBtn{width:40px;padding:0;border-radius:50%}
+/* כרטיסים */
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:var(--r)}
+.card h2{font-size:18px;font-weight:800}
+/* כפתורים */
+.btn{background:var(--teal);border-radius:12px;font-weight:700;box-shadow:none}
+.btn.green{background:var(--teal)}.btn.wa{background:#1faa59}.btn.orange{background:#f59e0b}.btn.pink{background:#e5484d}
+.btn.gray{background:light-dark(#eef1f4,#232b33);color:var(--ink)}
+.quick button{border:1.5px solid var(--line);background:var(--card);border-radius:22px}
+.seg{background:light-dark(#eef1f4,#232b33)}.seg button.on{background:var(--card);color:var(--teal);box-shadow:var(--sh)}
+.subnav{background:light-dark(#eef1f4,#1b2228);box-shadow:none;border-radius:14px;padding:4px}
+.subnav button{min-height:44px;font-size:14px}.subnav button.on{background:var(--card);color:var(--teal);box-shadow:var(--sh)}
+details.acc>summary::after{background:var(--soft);color:var(--teal);width:34px;height:34px;font-size:20px}
+details.sub>summary{color:var(--teal)}
+.tot{color:var(--teal)}
+/* סרגל תחתון */
+.tabs{background:var(--card);box-shadow:none;border:1px solid var(--line)}
+.tabs button{color:var(--muted);position:relative}
+.tabs button.on{background:transparent;color:var(--teal)}
+.tabs i{display:inline-flex;align-items:center;justify-content:center}
+.tabs svg{width:24px;height:24px}
+.navscan{color:var(--muted)}
+@media(max-width:600px){
+ .tabs{border-radius:0;border:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(16,24,40,.05)}
+ .tabs button{min-height:58px;font-size:12.5px;font-weight:600;gap:2px;border-radius:0}
+ .tabs button.on{font-weight:800}
+ .tabs button.on::before{content:"";position:absolute;top:-5px;inset-inline:22%;height:3px;border-radius:3px;background:var(--teal)}
+ .tabs i{font-size:24px}
+ .navscan{overflow:visible}
+ .navscan i{width:58px;height:58px;margin-top:-26px;border-radius:50%;background:var(--teal);color:#fff;border:4px solid var(--card);box-shadow:0 6px 16px rgba(15,148,136,.35)}
+ .navscan i svg{width:26px;height:26px}
+ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+.sheetbtn{width:100%;display:flex;align-items:center;gap:12px;text-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;font-family:inherit;color:var(--ink);cursor:pointer}
+.sheetbtn i{font-style:normal;font-size:26px;width:46px;height:46px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;flex:none}
+.sheetbtn b{display:block;font-size:17px}.sheetbtn small{color:var(--muted);font-size:14px}.sheetbtn:active{background:var(--soft)}
+/* בית */
+.hello b{font-size:22px}
+.sumbar{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:var(--r)}.sumbar b{color:var(--teal)}
+.tile{background:var(--card)!important;color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);border-radius:var(--r);min-height:132px}
+.tile i{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:34px}
+.t1 i{background:light-dark(#e0f5f2,#173632)}.t2 i{background:light-dark(#e6efff,#1b2b45)}.t3 i{background:light-dark(#fff3e0,#3a2c16)}.t4 i{background:light-dark(#f1e9ff,#2c2340)}
+.tile b{font-size:18px}.tile small{color:var(--muted)}
+.mini{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);border-radius:var(--r)}
+.hint{border:1px solid light-dark(#f5d679,#5a4a1c);border-radius:14px}
+/* נתונים */
+.kpi{background:var(--card)!important;color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+.kpi span{color:var(--muted);font-size:13.5px;font-weight:600}.kpi b{color:var(--ink);font-size:24px;font-weight:800}
+.kpi.k4 b{color:var(--teal)}
+.kpi small{color:var(--muted)}
+.bud{background:light-dark(#eef1f4,#232b33)}
+.tbl th{background:light-dark(#f2f5f7,#1f262d);color:var(--ink)}
+/* כפתורים עגולים */
+.cbtn i{box-shadow:none}.c-add i{background:var(--teal)}.c-scan i{background:light-dark(#e0f5f2,#173632);color:var(--teal)}.c-mic i{background:light-dark(#e0f5f2,#173632)}
+.rbtn i{box-shadow:none}.rb-ok i{background:var(--teal)}.rb-del i{background:#e5484d}.rb-wa i{background:#1faa59}
+.tchip{border:1.5px solid var(--line);border-radius:20px}
+/* מצב סופר, מיקרופון */
+.smh{background:var(--teal);color:#fff;box-shadow:none}.smh .tb{color:#fff;border-color:rgba(255,255,255,.5)}
+.smbar{background:rgba(255,255,255,.35)}.smbar div{background:#fff}
+.smit{border:1px solid var(--line);box-shadow:none}.smit.dn .ck{background:var(--teal);border-color:var(--teal)}
+.vmic{background:var(--teal);box-shadow:0 8px 22px rgba(15,148,136,.35)}
+.vmic.on{animation:vpulse2 1.2s infinite}@keyframes vpulse2{0%{box-shadow:0 0 0 0 rgba(15,148,136,.55)}70%{box-shadow:0 0 0 24px rgba(15,148,136,0)}100%{box-shadow:0 0 0 0 rgba(15,148,136,0)}}
+.vmic.paused{background:#64748b}
+.scan{background:linear-gradient(135deg,#0f9488,#14b8a6)}.bigbtn{background:#fff;color:var(--teal)}
+.ac{border:1.5px solid var(--teal)}
+.modal{background:rgba(15,20,25,.5)}
+/* ===== רשימת קניות ===== */
+.lsearch{padding:12px}
+.srch{position:relative;display:block}.srch .sico{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);font-size:16px;opacity:.55;pointer-events:none}
+.srch input{padding-inline-start:38px!important;min-height:48px;font-size:16px}
+.addrow .cbtn i{width:46px;height:46px;font-size:20px}.c-add i{color:#fff;font-size:26px;font-weight:400}
+.shopcard{padding:12px 14px;box-shadow:0 6px 22px rgba(16,24,40,.10);border-radius:18px}
+.shoprow{display:flex;align-items:center;gap:10px}.swl{font-size:16px;font-weight:800;white-space:nowrap}
+.shopsel{flex:1;min-width:0;margin-inline-start:auto;max-width:56%}.shopsel select{width:100%;min-height:42px;font-size:15px;font-weight:700;padding:6px 8px}
+.sw{position:relative;display:inline-block;width:52px;height:30px;flex:none;cursor:pointer}.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;border-radius:30px;background:light-dark(#d4d9df,#3a434c);transition:.2s}
+.sw span::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.sw input:checked+span{background:var(--teal)}.sw input:checked+span::after{inset-inline-start:25px}
+.shoprow2{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.cityl{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--muted)}.cityl .cl{flex:none}.cityl input{min-height:42px}#gpsBtn{width:42px!important;height:42px!important;min-height:42px!important;min-width:42px!important}
+#gpsBtn{background:var(--teal)!important}
+.litot{margin:12px 4px 2px;font-size:15px;color:var(--muted);font-weight:600}.litot b{color:var(--ink);font-size:17px}
+.lcard{padding:0 12px 4px;overflow:hidden}
+.lgrp{margin:0 -12px;padding:12px 14px 6px;font-size:15px;font-weight:800;background:light-dark(#f7f9fa,#161c21);border-bottom:1px solid var(--line)}
+.lgrp:not(:first-child){border-top:1px solid var(--line)}
+.li.item.lrow{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.thbox{position:relative;flex:none;width:50px;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.thbox em{font-style:normal;font-size:24px}.thbox .pimg{position:absolute;inset:0;margin:0;background:#fff}.thbox .pimg:not(.ok){display:none}
+.thbox .pimg img,.thbox .pimg.th img{width:100%!important;height:100%!important;object-fit:contain;padding:3px!important;border-radius:0;box-shadow:none}
+.lrow .nm{flex:1;min-width:0}.lrow .ln{display:block;font-size:16px;font-weight:700;line-height:1.3}
+.lrow .pl{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}.lrow .pl b{color:var(--ink);font-weight:700}
+.lrow small{font-size:12.5px}
+.lrow .qty{background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:0;gap:0}
+.lrow .qty button{width:30px;height:32px;background:transparent;color:var(--ink);font-size:18px;font-weight:600;border-radius:8px}
+.lrow .qty b{min-width:44px;text-align:center;font-size:14px;font-weight:700;white-space:nowrap}.lrow .qty .u{font-size:11px;font-weight:600;color:var(--muted)}
+.ck2{flex:none;position:relative;width:28px;height:28px;cursor:pointer}.ck2 input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.ck2 span{position:absolute;inset:0;border:2px solid light-dark(#c3cad2,#4a545e);border-radius:7px;background:var(--card)}
+.ck2 input:checked+span{background:var(--teal);border-color:var(--teal)}.ck2 input:checked+span::after{content:"";position:absolute;inset-inline-start:8px;top:3px;width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.lrow.done .ln{text-decoration:line-through;color:var(--muted)}.lrow.done .thbox{opacity:.55}
+.lrow.na{background:var(--nabg);margin:0 -12px;padding-inline:12px}
+.linkbtn{display:block;width:100%;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;text-align:start;font:700 15.5px inherit;font-family:inherit;color:var(--teal);cursor:pointer;box-shadow:var(--sh)}
+#liActs{border-top:0;margin-top:8px}
+.savebar{position:fixed;z-index:14;inset-inline:10px;bottom:calc(74px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;
+  background:light-dark(#e3f5f1,#13302c);border:1px solid light-dark(#b8e6de,#1f4d46);box-shadow:0 6px 18px rgba(16,24,40,.12)}
+.sbt{flex:1;min-width:0}.sbt b{display:block;font-size:15.5px;color:light-dark(#0b6e65,#7fe3d6)}.sbt small{display:inline-block;margin-top:3px;font-size:12.5px;background:light-dark(#cdeee8,#1c4740);color:light-dark(#0b6e65,#a6ece2);border-radius:8px;padding:1px 8px}
+.sbt.warn b{color:light-dark(#a15c00,#ffc46b)}
+.sbb{flex:none;background:var(--card)!important;color:light-dark(#0b6e65,#7fe3d6)!important;border:1px solid light-dark(#b8e6de,#1f4d46)!important;min-height:38px}
+body:not([data-tab=list]) .savebar{display:none!important}
+body[data-tab=list] #tab-list{padding-bottom:76px}
+@media(min-width:601px){.savebar{bottom:14px;max-width:700px;margin:0 auto}}
+#sugCard{border:1px solid light-dark(#f5d679,#5a4a1c)}
+
+/* reports v2 */
+.reptop{display:flex;justify-content:flex-start;margin:4px 2px 10px}
+.rsel{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 10px;min-height:46px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.rsel select{border:0;background:transparent;font:inherit;font-weight:800;font-size:16px;color:var(--ink);min-height:44px;padding:0 4px}
+.k4g{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.k4g .kpi{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;text-align:right;box-shadow:none;min-height:96px;display:flex;flex-direction:column;gap:2px}
+.k4g .kpi span{font-size:14px;font-weight:700;color:var(--muted);opacity:1}
+.k4g .kpi b{font-size:24px;font-weight:900;color:var(--ink);letter-spacing:-.3px}
+.k4g .kpi.k4 b{color:var(--teal)}
+.k4g .kpi small{font-size:12.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k4g .kpi small.kup{color:#e5484d}.k4g .kpi small.kdn{color:var(--teal)}
+.k4g #kUnits:not(.hide){display:block}
+.donut{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.dsvg{position:relative;width:150px;height:150px;flex:none}.dsvg svg{width:100%;height:100%}
+.dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dc b{font-size:19px;font-weight:900}.dc small{font-size:12px;color:var(--muted);font-weight:700}
+.dleg{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+.dleg div{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700}
+.dleg i{width:12px;height:12px;border-radius:50%;flex:none}
+.dleg span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dleg b{font-weight:900}
+.li.rise{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.li.rise:last-child{border-bottom:0}
+.li.rise .nm{flex:1;min-width:0}.li.rise .nm b{display:block;font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbadge{flex:none;background:#fde8e8;color:#d92d20;font-weight:900;font-size:14px;border-radius:999px;padding:5px 11px}
+@media (prefers-color-scheme:dark){.rbadge{background:#4a1d1d;color:#ff8a80}}
+
+/* unify leftover colorful inline buttons */
+button[style*="gradient"],.btn[style*="gradient"],label.btn[style*="gradient"]{background:var(--teal)!important;color:#fff!important;box-shadow:none!important}
+button[style*="background:#8338ec"],button[style*="background:#3a86ff"],.btn[style*="background:#8338ec"],.btn[style*="background:#3a86ff"]{background:var(--teal)!important;color:#fff!important}
+[style*="solid #8338ec"],[style*="solid #3a86ff"]{border-color:var(--line)!important;border-width:1px!important}
+#aboutBtn2,.aboutbig{background:var(--card)!important;color:var(--teal)!important;border:1px solid var(--line)!important}
+</style>
 <header class="top">
   <button id="homeBack" type="button" class="tb hide" aria-label="חזרה למסך הבית">→ בית</button>
   <h1 id="topTitle">🛒 הקניות שלי</h1>
@@ -236,11 +394,12 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 
 <div class="wrap">
   <nav class="tabs">
-    <button data-tab="home" class="on"><i>🏠</i>בית</button>
-    <button data-tab="list"><i>🛒</i>רשימה</button>
-    <button data-tab="scan"><i>📸</i>קבלה</button>
-    <button data-tab="report"><i>📊</i>דוחות</button>
-    <button data-tab="settings"><i>⚙️</i>הגדרות</button>
+    <button data-tab="home" class="on"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></i>בית</button>
+    <button data-tab="list"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="18" rx="2"/><path d="M9 3.5h6v3H9z"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></i>רשימה</button>
+    <button type="button" id="navScan" class="navscan" aria-label="סריקה"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg></i>סריקה</button>
+    <button data-tab="report"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></i>דוחות</button>
+    <button data-tab="settings"><i><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></i>הגדרות</button>
+    <button data-tab="scan" class="hide" tabindex="-1"></button>
     <button data-tab="usage" class="hide" tabindex="-1"></button><button data-tab="products" class="hide" tabindex="-1"></button><button data-tab="receipts" class="hide" tabindex="-1"></button><button data-tab="exp" class="hide" tabindex="-1"></button>
   </nav>
 
@@ -300,35 +459,41 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
   </section>
 
   <section id="tab-list" class="hide">
-    <details class="card acc" id="sugCard" style="border:3px solid #ffd23f">
+    <details class="card acc" id="sugCard">
       <summary><h2>💡 כנראה נגמר לך <span id="sugCnt"></span></h2></summary>
       <p style="margin:0 0 10px;font-size:15px;color:var(--muted)">לפי הקצב שבו אתה קונה כל מוצר</p>
       <div id="sugList"></div>
       <button class="btn orange" id="sugAll" style="margin-top:10px;width:100%">➕ הוסף את כולם לרשימה</button>
     </details>
-    <div class="card">
+    <div class="card lsearch">
       <input type="file" id="bcPhoto" accept="image/*" capture="environment" class="hide">
-      <div class="addrow"><label>🛒 מה צריך לקנות?<input id="liNew" autocomplete="off" placeholder="כתוב מוצר…" inputmode="search"></label>
-        <button class="cbtn c-add" id="liAdd" type="button" aria-label="הוסף לרשימה"><i>➕</i>הוסף</button>
+      <div class="addrow"><label class="srch"><span class="sico" aria-hidden="true">🔍</span><input id="liNew" autocomplete="off" placeholder="חפש מוצר או מותג…" inputmode="search" aria-label="חפש מוצר להוספה"></label>
+        <button class="cbtn c-add" id="liAdd" type="button" aria-label="הוסף לרשימה"><i>＋</i>הוסף</button>
         <button class="cbtn c-scan" id="scanBc" type="button" aria-label="סרוק ברקוד"><i>📷</i>סרוק</button>
         <button class="cbtn c-mic" id="micBtn" type="button" aria-label="הוסף בקול"><i>🎤</i>בקול</button></div>
       <div class="tplrow" id="tplRow"></div>
-      <div class="row" style="margin-top:14px;gap:8px">
-        <label id="shopWrap" class="hide" style="flex:3;min-width:170px;font-size:14px;color:var(--muted);font-weight:600">🏪 אני קונה ב־<select id="shopAt"></select></label>
-        <label style="flex:2;min-width:130px;font-size:14px;color:var(--muted);font-weight:600">📍 עיר<span style="display:flex;gap:6px"><input id="shopCity" placeholder="למשל: תל אביב" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="gpsBtn" class="btn small" title="העיר שבה אני נמצא עכשיו" aria-label="העיר שבה אני נמצא עכשיו (GPS)" style="flex:none;background:linear-gradient(135deg,#3a86ff,#8338ec);width:46px;height:46px;min-height:46px;min-width:46px;padding:0;border-radius:50%;font-size:20px">🎯</button></span></label>
-      </div>
-      <button class="btn" id="planBtn" type="button" style="width:100%;margin-top:12px;font-size:17px;background:linear-gradient(120deg,#14a89b,#3a86ff);color:#fff">🧭 הכי זול – לחלק בין כמה רשתות</button>
-      <button class="btn" id="smBtn" type="button" style="width:100%;margin-top:12px;font-size:17px;background:linear-gradient(120deg,#ff9f1c,#ff5d8f);color:#fff">🚶 אני בסופר – מצב קנייה</button>
-      <div id="branchBox"></div>
-      <div id="liSum"></div>
-      <div id="liItems" style="margin-top:12px"></div>
-      <div id="liCmp"></div>
-      <div id="liActs">
-        <button class="rbtn rb-wa" id="liWa" type="button" aria-label="שלח או הדפס את הרשימה"><i>📤</i>שלח / הדפס</button>
-        <button class="rbtn rb-ok" id="liClear" type="button" aria-label="סיימתי קנייה"><i>✅</i>סיימתי קנייה</button>
-        <button class="rbtn rb-del" id="liDelAll" type="button" aria-label="מחק את כל הרשימה"><i>🗑️</i>מחק הכול</button>
-      </div>
     </div>
+    <div class="card shopcard">
+      <div class="shoprow">
+        <label class="sw" title="מצב קנייה בסופר"><input type="checkbox" id="smToggle" aria-label="מצב קנייה בסופר"><span></span></label>
+        <b class="swl">מצב קנייה בסופר</b>
+        <label id="shopWrap" class="shopsel"><select id="shopAt" aria-label="אני קונה ב"></select></label>
+      </div>
+      <div class="shoprow2"><label class="cityl"><span class="cl">📍 עיר</span><span style="display:flex;gap:6px;flex:1"><input id="shopCity" placeholder="למשל: תל אביב" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="gpsBtn" class="btn small" title="העיר שבה אני נמצא עכשיו" aria-label="העיר שבה אני נמצא עכשיו (GPS)" style="flex:none;background:linear-gradient(135deg,#3a86ff,#8338ec);width:46px;height:46px;min-height:46px;min-width:46px;padding:0;border-radius:50%;font-size:20px">🎯</button></span></label></div>
+    </div>
+    <div class="litot" id="liTot"></div>
+    <div id="branchBox"></div>
+    <div id="liSum"></div>
+    <div class="card lcard"><div id="liItems"></div></div>
+    <button class="linkbtn" id="planBtn" type="button">🧭 הכי זול – לחלק בין כמה רשתות ‹</button>
+    <div id="liCmp" class="hide"></div>
+    <div id="liActs">
+      <button class="rbtn rb-wa" id="liWa" type="button" aria-label="שלח או הדפס את הרשימה"><i>📤</i>שלח / הדפס</button>
+      <button class="rbtn rb-ok" id="liClear" type="button" aria-label="סיימתי קנייה"><i>✅</i>סיימתי קנייה</button>
+      <button class="rbtn rb-del" id="liDelAll" type="button" aria-label="מחק את כל הרשימה"><i>🗑️</i>מחק הכול</button>
+    </div>
+    <button class="btn hide" id="smBtn" type="button"></button>
+    <div class="savebar hide" id="liBar"></div>
   </section>
 
   <section id="tab-usage" class="hide">
@@ -358,19 +523,19 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
 
   <section id="tab-report" class="hide">
     <div class="subnav"><button data-go="report">💰 הוצאות</button><button data-go="usage">📦 צריכה</button><button data-go="products">🏷️ מחירים</button><button data-go="receipts">🧾 קבלות</button></div>
-    <div class="card" id="budgetCard"></div>
-    <div class="card">
-      <div class="quick">
+    <div class="reptop"><label class="rsel"><span aria-hidden="true">📅</span><select id="repRange" aria-label="תקופה"></select></label></div>
+    <div class="card repk">
+      <div class="quick hide">
         <button data-q="month">החודש</button><button data-q="30">30 יום</button>
         <button data-q="90">3 חודשים</button><button data-q="year">השנה</button><button data-q="all">הכול</button>
       </div>
-      <div class="kpis">
-        <div class="kpi k1"><span>💰 סה״כ הוצאה</span><b id="kTotal">0</b><small id="kUnits" class="hide" style="display:block;font-size:14px;font-weight:700;opacity:.95;margin-top:2px"></small></div>
-        <div class="kpi k2"><span>🧾 קניות</span><b id="kRec">0</b></div>
-        <div class="kpi k3"><span id="kProdL">📦 מוצרים שונים</span><b id="kProd">0</b></div>
-        <div class="kpi k4"><span>🎁 חסכתי בהנחות</span><b id="kSave">0</b></div>
+      <div class="kpis k4g">
+        <div class="kpi k1"><span id="kTotL">סה״כ החודש</span><b id="kTotal">0</b><small id="kDelta"></small><small id="kUnits" class="hide"></small></div>
+        <div class="kpi k4"><span>חיסכון בהנחות</span><b id="kSave">0</b></div>
+        <div class="kpi k3"><span id="kProdL">מוצר הכי יקר</span><b id="kProd">0</b><small id="kProdN"></small></div>
+        <div class="kpi k2"><span>סלי קניות</span><b id="kRec">0</b></div>
       </div>
-      <button class="btn" id="repSum" type="button" style="width:100%;margin-top:10px;background:linear-gradient(120deg,#8338ec,#3a86ff);color:#fff">📊 סיכום חודשי לווטסאפ</button>
+      <button class="linkbtn" id="repSum" type="button" style="margin-top:12px;box-shadow:none">📊 סיכום חודשי לווטסאפ ‹</button>
       <details class="sub"><summary>🔎 סינון לפי תאריכים, מוצר או קטגוריה</summary>
       <div class="row">
         <label>מתאריך<input type="date" id="fFrom"></label>
@@ -379,8 +544,9 @@ body[data-tab=home] #fab,body[data-tab=settings] #fab,body[data-tab=scan] #fab{d
         <label>קטגוריה<select id="fCat"></select></label>
       </div></details>
     </div>
-    <details class="card acc"><summary><h2>🎨 לפי קטגוריה</h2></summary><div id="catBars"></div></details>
-    <details class="card acc"><summary><h2>📈 התייקרויות</h2></summary><div id="riseList"></div></details>
+    <div class="card"><h2>הוצאות לפי קטגוריה</h2><div id="catBars"></div></div>
+    <div class="card"><h2>התייקרויות אחרונות</h2><div id="riseList"></div></div>
+    <div class="card" id="budgetCard"></div>
     <details class="card acc"><summary><h2>📅 הוצאה לפי חודש</h2></summary><div id="monthBars"></div></details>
     <details class="card acc"><summary><h2>🏆 לאן הלך הכסף השנה</h2></summary><div id="topYear"></div></details>
     <details class="card acc"><summary><h2>♻️ פיקדון בקבוקים</h2></summary>
@@ -656,7 +822,7 @@ function allLines(){const o=[];RECS.forEach(r=>(r.lines||[]).forEach(l=>o.push({
 /* ---------- טאבים ---------- */
 const TITLES={exp:"📅 תאריכי תפוגה",home:"🛒 הקניות שלי",list:"🛒 רשימת הקניות",scan:"📸 קבלה חדשה",report:"💰 ההוצאות שלי",usage:"📦 כמה אני קונה",products:"🏷️ מחירים",receipts:"🧾 הקבלות שלי",settings:"⚙️ הגדרות"};
 const GROUP={usage:"report",products:"report",receipts:"report",exp:"home"};let CUR_TAB="home";
-$$(".tabs button").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab,g=GROUP[t]||t;CUR_TAB=t;document.body.dataset.tab=t;
+$$(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab,g=GROUP[t]||t;CUR_TAB=t;document.body.dataset.tab=t;
   $$(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===g));
   $$("section").forEach(s=>s.classList.toggle("hide",s.id!=="tab-"+t));
   $$(".subnav button").forEach(x=>x.classList.toggle("on",x.dataset.go===t));
@@ -696,6 +862,12 @@ function setRange(q){
   $("#fFrom").value=f;$("#fTo").value=to;renderReport();
 }
 $$(".quick button[data-q]").forEach(b=>{if(b.closest("#tab-report"))b.addEventListener("click",()=>setRange(b.dataset.q))});
+function fillRange(){const r=$("#repRange");if(!r)return;const t=today(),cur=r.value;const ms=[];for(let k=1;k<=6;k++){const ym=ymAdd(t.slice(0,7),-k);if(allLines().some(l=>l.date.startsWith(ym)))ms.push(ym)}
+  r.innerHTML=`<option value="month">החודש (${HMON[+t.slice(5,7)-1]})</option>`+ms.map(ym=>`<option value="m:${ym}">${ymName(ym)}</option>`).join("")+
+    `<option value="30">30 הימים האחרונים</option><option value="90">3 חודשים</option><option value="year">השנה</option><option value="all">הכול</option><option value="custom" hidden>טווח שבחרת</option>`;
+  r.value=[...r.options].some(o=>o.value===cur)?cur:"month"}
+$("#repRange").addEventListener("change",e=>{const v=e.target.value;if(v.startsWith("m:")){const ym=v.slice(2),[y,m]=ym.split("-").map(Number);$("#fFrom").value=ym+"-01";$("#fTo").value=ym+"-"+String(new Date(y,m,0).getDate()).padStart(2,"0");renderReport()}else if(v!=="custom")setRange(v)});
+["#fFrom","#fTo"].forEach(sl=>$(sl).addEventListener("change",()=>{const r=$("#repRange");if(r)r.value="custom"}));
 ["#fFrom","#fTo","#fText","#fCat"].forEach(s=>$(s).addEventListener("input",renderReport));
 $$(".seg button").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.v;$$(".seg button").forEach(x=>x.classList.toggle("on",x===b));renderReport()}));
 function filtered(){const f=$("#fFrom").value,t=$("#fTo").value,q=$("#fText").value.trim().toLowerCase(),c=$("#fCat").value;
@@ -707,16 +879,29 @@ function groupByProduct(lines){const m={};
     min:Math.min(...g.prices),max:Math.max(...g.prices),firstDate:d[0],lastDate:d[d.length-1]});return g})}
 const LINE_HEAD=["תאריך","חנות","ברקוד","מוצר","קטגוריה","כמות","יחידה","מחיר","הנחה","סה״כ"];
 const lineRow=l=>[fmtD(l.date),l.store,l.bc,l.name,l.cat,+l.qty,l.unit,+l.price,+(l.disc||0),lineNet(l)];
-function renderReport(){
+const DONUT_COL=["#0f9488","#34c3a1","#ef6461","#f4b740","#7c8cf0","#a78bfa","#f59ec4","#cbd2d9"];
+function donutHtml(cm,net){const E=Object.entries(cm).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);if(!E.length||net<=0)return '<div class="empty">אין נתונים בטווח הזה</div>';
+  let top=E.slice(0,4);const rest=E.slice(4).reduce((s,e)=>s+e[1],0);if(rest>0)top=top.concat([["אחר",rest]]);
+  const R=42,C=2*Math.PI*R;let off=0;const seg=top.map(([c,v],i)=>{const len=v/net*C,col=c==="אחר"?"#cbd2d9":DONUT_COL[i];const g=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${col}" stroke-width="18" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;return g}).join("");
+  return `<div class="donut"><div class="dleg">${top.map(([c,v],i)=>`<div><i style="background:${c==="אחר"?"#cbd2d9":DONUT_COL[i]}"></i><span>${esc(c)}</span><b>${Math.round(v/net*100)}%</b></div>`).join("")}</div>
+    <div class="dsvg"><svg viewBox="0 0 120 120" role="img" aria-label="התפלגות הוצאות לפי קטגוריה"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--line)" stroke-width="18"/>${seg}</svg><div class="dc"><b>${money(net).replace(/\.\d\d$/,"")}</b><small>סה״כ</small></div></div></div>`}
+function renderReport(){try{fillRange()}catch(e){}
   const L=filtered(),f=$("#fFrom").value,t=$("#fTo").value;
   const net=L.reduce((s,l)=>s+lineNet(l),0),disc=L.reduce((s,l)=>s+(+l.disc||0),0);
-  $("#kTotal").textContent=money(net);$("#kRec").textContent=new Set(L.map(l=>l.rid)).size;
-  const nP=new Set(L.map(l=>l.bc)).size;$("#kProd").textContent=nP;$("#kProdL").textContent="📦 מוצרים שונים";$("#kUnits").classList.add("hide");
+  $("#kTotal").textContent=money(net);const nR=new Set(L.map(l=>l.rid)).size;$("#kRec").textContent=nR+(nR===1?" קנייה":" קניות");
+  try{const mon=f&&f.endsWith("-01")&&t&&f.slice(0,7)===t.slice(0,7),days=f&&t?Math.round((new Date(t)-new Date(f))/864e5)+1:0;
+    const pf=mon?ymAdd(f.slice(0,7),-1)+"-01":days?addDays(f,-days):"",pt=mon?addDays(f,-1):days?addDays(f,-1):"";
+    const q=$("#fText").value.trim().toLowerCase(),c=$("#fCat").value;
+    const prev=days?allLines().filter(l=>l.date>=pf&&l.date<=pt&&(!c||l.cat===c)&&(!q||l.name.toLowerCase().includes(q)||l.bc.includes(q))).reduce((s,l)=>s+lineNet(l),0):0;
+    const d=$("#kDelta");if(prev>0){const ch=(net-prev)/prev*100;d.textContent=`${ch>0?"+":""}${ch.toFixed(0)}% ${mon?"מחודש שעבר":"מהתקופה הקודמת"}`;d.className=ch>0?"kup":"kdn"}else{d.textContent="";d.className=""}
+    const r=$("#repRange");$("#kTotL").textContent=mon?(r&&r.value==="month"?"סה״כ החודש":"סה״כ בחודש"):"סה״כ בתקופה"}catch(e){}
+  const nP=new Set(L.map(l=>l.bc)).size;$("#kUnits").classList.add("hide");$("#kProdL").textContent="מוצר הכי יקר";
+  {let mx=null;L.forEach(l=>{const u=lineNet(l)/(+l.qty||1);if(!skipItem(l.name)&&(!mx||u>mx.u))mx={u,n:l.name}});$("#kProd").textContent=mx?money(mx.u):"—";$("#kProdN").textContent=mx?mx.n:""}
   if(nP===1&&L.length){const kg=L.some(l=>l.unit==="ק״ג"),q=L.reduce((s,l)=>s+(+l.qty||1),0),qs=kg?(+q.toFixed(3)).toLocaleString("he-IL")+" ק״ג":(+q.toFixed(2)).toLocaleString("he-IL")+" יח׳";
     $("#kUnits").textContent=`${qs} · ${money(q?net/q:0)} ${kg?"לק״ג":"ליח׳"}`;$("#kUnits").classList.remove("hide");
-    $("#kProdL").textContent=kg?"⚖️ כמות שנקנתה":"📦 יחידות שנקנו";$("#kProd").textContent=qs}$("#kSave").textContent=money(disc);
+    $("#kProdL").textContent=kg?"כמות שנקנתה":"יחידות שנקנו";$("#kProd").textContent=qs;$("#kProdN").textContent=""}$("#kSave").textContent=money(disc);
   const cm={};L.forEach(l=>cm[l.cat]=(cm[l.cat]||0)+lineNet(l));const mx=Math.max(1,...Object.values(cm));
-  $("#catBars").innerHTML=Object.entries(cm).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="bar"><div class="n">${esc(c)}</div><div class="t"><div class="f" style="width:${v/mx*100}%;background:${CATS[c]||"#999"}"></div></div><div class="v">${money(v)}</div></div>`).join("")||'<div class="empty">אין נתונים בטווח הזה</div>';
+  $("#catBars").innerHTML=donutHtml(cm,net);
   let head,rows,html;
   if(view==="prod"){const G=groupByProduct(L).sort((a,b)=>b.net-a.net);
     head=["ברקוד","מוצר","קטגוריה","פעמים","כמות","מחיר אחרון","מחיר מינ׳","מחיר מקס׳","הנחות","סה״כ שולם"];
@@ -1068,7 +1253,7 @@ function renderRises(){
     if(c>=pct)ups.push({name:n.name,bc:n.bc,old:p.price,now:n.price,c});if(c<=-pct)downs++});
   ups.sort((a,b)=>b.c-a.c);
   $("#riseList").innerHTML=ups.length?`<p style="margin:0 0 8px;font-size:14px;color:var(--muted)">מוצרים שהמחיר שלהם עלה ביותר מ־${pct}% מהקנייה הקודמת${downs?` · ${downs} מוצרים הוזלו 🎉`:""}</p>`+
-    ups.slice(0,15).map(u=>`<div class="li" data-bc="${esc(u.bc)}" style="cursor:pointer"><span class="nm">${esc(u.name)}<small>${money(u.old)} ← ${money(u.now)}</small></span><b class="up">▲ ${u.c.toFixed(1)}%</b></div>`).join("")
+    ups.slice(0,15).map(u=>`<div class="li rise" data-bc="${esc(u.bc)}" style="cursor:pointer"><span class="nm"><b>${esc(u.name)}</b><small>${money(u.old)} ← ${money(u.now)}</small></span><span class="rbadge">+${u.c.toFixed(1).replace(/\.0$/,"")}%</span></div>`).join("")
     :`<div class="empty">${allLines().length?"אין התייקרויות מעל "+pct+"% 👍":""} ההשוואה מתחילה מהקנייה השנייה של כל מוצר.</div>`;
 }
 $("#riseList").addEventListener("click",e=>{const d=e.target.closest("[data-bc]");if(d)showProduct(d.dataset.bc)});
@@ -1204,7 +1389,7 @@ function renderList(){
     const here=v&&ci>=0?v[1][ci]:null,g=pdbGet(x.bc),best=g&&g.min?g.min:null;
     return {p:here!=null?here:(+x.price||0),here,best,known:here!=null||!!x.price}};
   let cart=0,left=0,bestSum=0,hereSum=0,cartN=0,leftN=0;const naList=[];
-  $("#liItems").innerHTML=LIST.length?LIST.map(x=>{const P=priceOf(x);
+  const ROWS=LIST.map(x=>{const P=priceOf(x);
     const q=qOf(x);
     const cnt=isKg(x)?1:q;if(x.done){cart+=P.p*q;cartN+=cnt}else{left+=P.p*q;leftN+=cnt}
     if(ci>=0&&P.here!=null&&P.best){hereSum+=P.here*q;bestSum+=P.best.p*q}
@@ -1212,17 +1397,36 @@ function renderList(){
     const na=ci>=0&&P.here==null?naInfo(x):null;if(na)naList.push(x.name);
     let pro=x.at&&!x.done?`<span class="attag">🧭 ${esc(planName(x.at))}</span> `:"";if(!MS&&x.bc){const pa=ci>=0?promoAt(x.bc,CFG.shopAt):promosFor(x.bc);if(pa.length)pro+=`<div class="promo sm">${promoLine(pa[0],ci<0)}${pa.length>1?` <small>+${pa.length-1}</small>`:""}</div>`}
     if(MS){sub=P.here!=null?`${money(P.here)} ${esc(bIn(MS.name))} <button class="mypb" data-myp="${esc(x.id)}">✏️</button>`+(P.best&&P.best.p<P.here-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(short(P.best.chain))}</span>`:""):`<button class="btn small" data-myp="${esc(x.id)}" style="margin-top:4px;background:#ffd23f;color:#2b1030">✏️ הזן מחיר ${esc(bIn(MS.name))}</button>${x.price?` · אחרון: ${money(x.price)}`:""}`}
-    else if(ci>=0){sub=P.here!=null?`${money(P.here)} ב${esc(cname)}`:na?`<span class="up">⚠️ לא נמכר ב${esc(cname)}</span>`+(na.others.length?` · יש רק ב${na.others.map(esc).join(", ")}`:" · לא נמצא באף רשת במאגר")+`<br><button class="btn small" data-alt="${esc(x.id)}" style="margin-top:6px;background:#14a89b">🔄 הצע תחליף ב${esc(cname)}</button>`:(x.price?`מחיר אחרון: ${money(x.price)}`:"")}
-    else if(x.price)sub=`מחיר אחרון: ${money(x.price)}`+(P.best&&P.best.p<x.price-0.04?` · <span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
-    return `<div class="li item ${x.done?"done":""}"${na&&!x.done?' style="background:var(--nabg);border-radius:12px;padding-inline:8px"':""}><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span class="nm" data-info="${esc(x.id)}" style="cursor:pointer">${esc(x.name)}${sub?`<small>${sub}</small>`:""}${x.done?"":pro}</span><div class="ctl"><span class="qty"><button data-qd="${esc(x.id)}" aria-label="פחות">−</button><b data-qset="${esc(x.id)}" style="cursor:pointer;min-width:${isKg(x)?54:22}px">${isKg(x)?fq(q)+'<span style="font-size:11px"> ק״ג</span>':q}</b><button data-qu="${esc(x.id)}" aria-label="עוד">+</button></span><b style="white-space:nowrap;min-width:62px;text-align:left">${P.known?money(P.p*q):""}${P.known&&(q!==1||isKg(x))?`<br><span style="font-size:11px;font-weight:400;color:var(--muted)">${money(P.p)} ${isKg(x)?"לק״ג":"ליח׳"}</span>`:""}</b><button class="btn pink small" data-rmli="${esc(x.id)}" aria-label="מחק">🗑️</button></div></div>`}).join("")
+    else if(ci>=0){sub=P.here!=null?"":na?`<span class="up">⚠️ לא נמכר ב${esc(cname)}</span>`+(na.others.length?` · יש רק ב${na.others.map(esc).join(", ")}`:" · לא נמצא באף רשת במאגר")+`<br><button class="btn small" data-alt="${esc(x.id)}" style="margin-top:6px;background:#14a89b">🔄 הצע תחליף ב${esc(cname)}</button>`:""}
+    else if(x.price)sub=(P.best&&P.best.p<x.price-0.04?`<span class="down">🏆 ${money(P.best.p)} ב${esc(P.best.chain.split(" –")[0])}</span>`:"");
+    const kg=isKg(x),pl=P.known?`<span class="pl">${money(P.p)}${kg?" / ק״ג":""}${q!==1||kg?` · <b>${money(P.p*q)}</b>`:""}</span>`:"";
+    const th=`<span class="thbox" aria-hidden="true"><em>${DEPT_ICON[deptOf(x)]||"🛍️"}</em>${imgOk(x.bc)?imgHtml(x.bc,1):""}</span>`;
+    return {d:deptOf(x),h:`<div class="li item lrow ${x.done?"done":""}${na&&!x.done?" na":""}" data-id="${esc(x.id)}">${th}<span class="nm" data-info="${esc(x.id)}" style="cursor:pointer"><span class="ln">${esc(x.name)}</span>${pl}${sub?`<small>${sub}</small>`:""}${x.done?"":pro}</span><span class="qty"><button data-qu="${esc(x.id)}" aria-label="עוד">+</button><b data-qset="${esc(x.id)}" style="cursor:pointer">${kg?fq(q)+'<span class="u"> ק״ג</span>':q+'<span class="u"> יח׳</span>'}</b><button data-qd="${esc(x.id)}" aria-label="פחות">−</button></span><label class="ck2"><input type="checkbox" data-chk="${esc(x.id)}" ${x.done?"checked":""} aria-label="בעגלה"><span></span></label></div>`}});
+  const GR={};ROWS.forEach(r=>(GR[r.d]=GR[r.d]||[]).push(r.h));
+  $("#liItems").innerHTML=LIST.length?DEPT_ORDER.filter(d=>GR[d]).map(d=>`<div class="lgrp">${esc(d)}</div>`+GR[d].join("")).join("")
     :'<div class="empty" style="padding:14px">הרשימה ריקה</div>';
-  $("#liSum").innerHTML=LIST.length?`<div class="kpis" style="margin-top:12px"><div class="kpi k3"><span>🛒 בעגלה (${cartN})</span><b>${money(cart)}</b></div><div class="kpi k2"><span>📝 נשאר לקנות (${leftN})</span><b>${money(left)}</b></div></div>`+
+  $("#liTot").innerHTML=LIST.length?`סה״כ משוער: <b>${money(cart+left)}</b> · ${LIST.length} מוצרים${cartN?` · בעגלה ${money(cart)}`:""}`:"";
+  $("#liSum").innerHTML=LIST.length?""+
     (naList.length?`<div style="margin-top:10px;background:var(--nabg);border:2px solid #e63946;border-radius:14px;padding:10px 12px;font-size:15px">⚠️ <b>${naList.length} מוצרים לא נמכרים ב${esc(cname)}:</b> ${naList.map(esc).join(", ")}</div>`:"")+
-    `<p style="margin:10px 0 0;font-size:13px;color:var(--muted)">💡 לחיצה על מוצר – מחירים בכל רשת · לחיצה על הכמות – כמות או ק״ג · החלקה ימינה – מחיקה ושינוי כמות</p>`:"";
-  $("#liCmp").innerHTML=ci>=0?"":listCompare();
+    "":"";
+  $("#liCmp").innerHTML=listCompare();try{renderSaveBar(ci,MS)}catch(e){}
+  if($("#smToggle"))$("#smToggle").checked=!$("#shopMode").classList.contains("hide");
   if(MS){const L=LIST.filter(x=>!x.done),miss=L.filter(x=>myPrice(MS.id,x)==null).length;if(L.length&&miss)$("#liSum").insertAdjacentHTML("beforeend",`<div style="margin-top:10px;background:light-dark(#fffbea,#3a3320);border:2px solid #ffd23f;border-radius:14px;padding:10px 12px;font-size:15px">✏️ חסרים מחירים ל־${miss} מוצרים ${esc(bIn(MS.name))} – לחץ על "הזן מחיר" ליד כל מוצר</div>`)}
-  $$("#liItems .li.item").forEach(el=>{const id=(el.querySelector("[data-rmli]")||{}).dataset?.rmli,x=LIST.find(i=>i.id===id);if(x)swipeable(el,()=>itemActions(x))});
+  $$("#liItems .li.item").forEach(el=>{const x=LIST.find(i=>i.id===el.dataset.id);if(x)swipeable(el,()=>itemActions(x))});
 }
+function renderSaveBar(ci,MS){const bar=$("#liBar");const L=LIST.filter(x=>!x.done);if(!bar)return;
+  if(!PDB||!L.length||MS){bar.classList.add("hide");return}
+  const known=L.filter(x=>pdbGet(x.bc));if(!known.length){bar.classList.add("hide");return}
+  const tot=PDB.chains.map((c,i)=>{let sum=0,n=0;known.forEach(x=>{const v=pdbRow(x.bc);if(v&&v[1][i]!=null){sum+=v[1][i]*qOf(x);n++}});return {c,i,sum,n}}).filter(t=>t.n===known.length).sort((a,b)=>a.sum-b.sum);
+  if(!tot.length){bar.classList.add("hide");return}
+  let h;const me=ci>=0?tot.find(t=>t.i===ci):null;
+  if(me){const k=tot.indexOf(me);
+    if(k===0&&tot[1]){const nx=tot[tot.length>1?1:0];h=`<div class="sbt"><b>הסל שלך זול ב־${money(nx.sum-me.sum)} ברשת זו</b><small>בהשוואה ל${esc(short(nx.c))}</small></div>`}
+    else if(k>0)h=`<div class="sbt warn"><b>ב${esc(short(tot[0].c))} זול יותר ב־${money(me.sum-tot[0].sum)}</b><small>הסל שלך כאן: ${money(me.sum)}</small></div>`;
+    else h=`<div class="sbt"><b>הסל ב${esc(short(me.c))}: ${money(me.sum)}</b></div>`}
+  else h=`<div class="sbt"><b>🏆 הכי זול: ${esc(short(tot[0].c))} · ${money(tot[0].sum)}</b><small>${tot.length>1?`חוסך ${money(tot[tot.length-1].sum-tot[0].sum)} לעומת ${esc(short(tot[tot.length-1].c))}`:""}</small></div>`;
+  bar.innerHTML=h+`<button class="btn small sbb" id="sbDet" type="button">פרטי השוואה ‹</button>`;bar.classList.remove("hide");
+  $("#sbDet").onclick=()=>openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🏪 השוואת מחירים</h2><button class="btn gray small" data-close>✖</button></div>`+(listCompare()||'<div class="empty">אין נתונים להשוואה</div>')+`<button class="btn" data-close style="width:100%;margin-top:12px">סגור</button>`)}
 function listCompare(){const L=LIST.filter(x=>!x.done);if(!PDB||!L.length)return"";
   const tot=PDB.chains.map(c=>({chain:c,sum:0,n:0})),miss=[];
   L.forEach(x=>{const g=pdbGet(x.bc);if(!g){miss.push(x.name);return}PDB.chains.forEach((c,i)=>{const p=PDB.items[String(x.bc)]||PDB.items[String(x.bc).replace(/^0+/,"")];const v=p[1][i];if(v!=null){tot[i].sum+=v*qOf(x);tot[i].n++}})});
@@ -1915,7 +2119,7 @@ function aiItems(a){const A=aliases();
     if(!m.length){const w=norm(x.name).split(" ")[0];m=vMatch(w)}if(!m.length)m=acSearch(x.name,12,{chain:true});return {heard:String(x.name),q:+x.qty||1,kg:!!x.kg,m}}).map(it=>{
     const AM=aliasMark(it.heard);if(!it.alias&&AM.hits.length===1&&AM.t.replace(/⟦0⟧/,"").trim().split(/\s+/).filter(Boolean).length<=1){const al=A[AM.hits[0]];if(al)return {heard:al.p,q:it.q,kg:it.kg||al.kg,m:[aliasItem(al)],alias:true}}return it})}
 const aiOK=()=>!!(sample||getKey());
-try{window.__kn={vParseLocal,vMatch,vPick,cleanListText:t=>cleanListText(t)}}catch(e){}
+try{window.__kn={vParseLocal,vMatch,vPick,cleanListText:t=>cleanListText(t),deptOf:x=>deptOf(x)}}catch(e){}
 let VR=null;
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const VKB=KEY+"_vkb2";
@@ -2076,15 +2280,20 @@ function tplEdit(id,items,defName){const old=id?tpls().find(t=>t.id===id):null;l
 /* ---------- מצב "אני בסופר" ---------- */
 const DEPT_ORDER=["ירקות ופירות","מאפים ועוגיות","מוצרי חלב וביצים","בשר ודגים","מזווה","חטיפים ומתוקים","משקאות","ניקיון וטיפוח","שונות"];
 const DEPT_ICON={"ירקות ופירות":"🥦","מאפים ועוגיות":"🥖","מוצרי חלב וביצים":"🧀","בשר ודגים":"🍗","מזווה":"🥫","חטיפים ומתוקים":"🍫","משקאות":"🥤","ניקיון וטיפוח":"🧴","שונות":"🛍️"};
-const CAT_KW=[["ירקות ופירות",/עגבני|מלפפו|בצל|שום|תפוח|בננ|גזר|חסה|פלפל|תפו"א|תפוחי אדמה|לימון|אבוקדו|תפוז|ענב|אבטיח|מלון|קישוא|חציל|כרוב|פטרוזיליה|כוסברה|שמיר|נענע|ירק|פרי|פירות|תות|אגס|קלמנטינ|דלעת|סלק|ברוקולי|כרובית|פטריות|תירס טרי/],
- ["מאפים ועוגיות",/לחם|פיתה|פיתות|לחמני|חלה|חלות|בגט|עוג|מאפ|קרואסון|רוגלך|בורקס|טורטיי|לאפה|עוגיו|ביסקוויט|קרקר|פריכיות/],
- ["מוצרי חלב וביצים",/חלב|גבינ|קוטג|יוגורט|לבן|שמנת|חמאה|ביצים|ביצה|מעדן|אשל|לבנה|בולגרית|צהובה|מוצרלה|פודינג|דנונה|מילקי|שוקו/],
- ["בשר ודגים",/בשר|עוף|חזה|שניצל|כרעיים|כנפיים|פרגית|הודו|נקני|קבב|המבורגר|דג |דגים|סלמון|טונה טרי|אמנון|לברק|פילה|צלע|אנטריקוט|טחון|קציצ|נאגטס/],
- ["משקאות",/מים|קולה|ספרייט|פאנטה|מיץ|משקה|בירה|יין|סודה|נביעות|פריגת|טרופית|קפה|תה |נס קפה|אנרגיה/],
- ["חטיפים ומתוקים",/במבה|ביסלי|חטיף|שוקולד|סוכרי|וופל|ממתק|גלידה|צ'יפס|צ׳יפס|דוריטוס|תפוצ'יפס|אפרופו|קליק|פסק זמן|מסטיק|חלבה/],
- ["ניקיון וטיפוח",/סבון|שמפו|מרכך|אקונומיקה|נוזל כלים|כביסה|מגבונ|נייר טואלט|טואלט|מגבות נייר|ניקוי|מטהר|דאודורנט|משחת שיניים|מברשת|טיטולים|חיתולים|שקיות אשפה|ספוג|סנו|פיירי|כלור/],
- ["מזווה",/אורז|פסטה|ספגטי|קמח|סוכר|מלח|שמן|טונה|שימור|רסק|קטשופ|מיונז|חומוס|טחינה|קורנפלקס|דגני|קטניות|עדשים|שעועית|פתיתים|תבלין|פפריקה|רוטב|ריבה|דבש|ממרח|אבקת|שקדי מרק|קוסקוס|קפה טורקי/]];
-function deptOf(x){const K=knownProducts(),h=x.bc&&K[x.bc];if(h&&h.cat&&h.cat!=="שונות")return h.cat;const n=" "+(x.name||"")+" ";for(const [c,re] of CAT_KW)if(re.test(n))return c;return "שונות"}
+const CAT_KW=[
+ ["ניקיון וטיפוח","סבון שמפו מרכך אקונומיקה כלים כביסה מגבונ טואלט ניקוי מטהר דאודורנט משחת מברשת טיטול חיתול אשפה ספוג סנו פיירי כלור מרסס תחבוש צמר פדים קרם ג'ל מלבין מטאטא טישו מפיות כפפת כפפות מסיר נייר שקיות סקוטש"],
+ ["משקאות","מים מינרלים קולה ספרייט פאנטה מיץ משקה בירה יין סודה נביעות פריגת טרופית קפה תה נס נסקפה אנרגיה fuze זירו נקטר תרכיז ליטר-משקה ערק וודקה ויסקי מרלו קברנה שרדונה מוסקטו"],
+ ["מוצרי חלב וביצים","חלב גבינ קוטג יוגורט לבן שמנת חמאה ביצים ביצה מעדן אשל לבנה בולגרית צהובה מוצרלה פודינג דנונה מילקי =שוקו גיל פרילי יופלה"],
+ ["בשר ודגים","בשר עוף חזה שניצל כרעיים כנפיים פרגית הודו נקני קבב המבורגר דג דגים סלמון אמנון לברק פילה צלע אנטריקוט טחון קציצ נאגטס כבד שוקיים פסטרמה קורקבן סלמי פרגיות"],
+ ["חטיפים ומתוקים","במבה ביסלי חטיף שוקולד סוכרי וופל ממתק גלידה ציפס צ'יפס דוריטוס תפוציפס אפרופו קליק מסטיק חלבה בייגלה פופקורן עוגי ביסקוויט"],
+ ["מאפים ועוגיות","לחם פיתה פיתות לחמני חלה חלות בגט עוג מאפ קרואסון רוגלך בורקס טורטיי לאפה קרקר פריכיות מצות"],
+ ["מזווה","אורז פסטה ספגטי קמח סוכר מלח שמן טונה שימור רסק קטשופ מיונז חומוס טחינה קורנפלקס דגני קטניות עדשים שעועית פתיתים תבלין פפריקה רוטב ריבה דבש ממרח אבקת שקדי קוסקוס זיתים חמוצים מרק סוכרזית קישוט אפונה תערובת גרנולה שימורי פירורי"],
+ ["ירקות ופירות","עגבני מלפפו בצל שום תפוח תפוחי בננ גזר חסה פלפל לימון אבוקדו תפוז ענבים אבטיח מלון קישוא חציל כרוב פטרוזיליה כוסברה שמיר נענע ירקות פירות תותים אגס קלמנטינ דלעת סלק ברוקולי כרובית פטריות אפרסק שזיף מנגו אננס קיווי רימון בטטה צנונית בצלים תמר ירק"]].map(([c,w])=>[c,w.toLowerCase().split(" ")]);
+function deptOf(x){const K=knownProducts(),h=x.bc&&K[x.bc];if(h&&h.cat&&h.cat!=="שונות")return h.cat;
+  const T=String(x.name||"").toLowerCase().replace(/[׳'"״]/g,"").split(/[\s,()\-\/]+/).filter(Boolean).map(t=>t.replace(/^[והב](?=...)/,""));
+  for(const t of T.slice(0,3))for(const [c,W] of CAT_KW)if(W.some(w=>w[0]==="="?t===w.slice(1):(t===w||(w.length>=3&&t.startsWith(w)))))return c;
+  for(const [c,W] of CAT_KW)for(const t of T)if(W.some(w=>w[0]==="="?t===w.slice(1):(t===w||(w.length>=3&&t.startsWith(w)))))return c;
+  return "שונות"}
 let WAKE=null;async function wakeOn(){try{if(navigator.wakeLock)WAKE=await navigator.wakeLock.request("screen")}catch(e){}}
 function wakeOff(){try{WAKE&&WAKE.release()}catch(e){}WAKE=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!$("#shopMode").classList.contains("hide"))wakeOn()});
@@ -2127,6 +2336,7 @@ function smCard(x){const MS=myStore(CFG.shopAt),p=smPrice(x),pr=x.bc&&!MS?(CFG.s
 $("#shopMode").addEventListener("click",e=>{const at=e.target.closest("[data-smat]");if(at){SM_AT=at.dataset.smat;renderShopMode();return}const r=e.target.closest("[data-smt]");if(!r)return;const x=LIST.find(i=>i.id===r.dataset.smt);if(!x)return;
   if(e.target.closest("[data-smck]"))smToggle(x);else smCard(x)});
 $("#smBtn").addEventListener("click",shopModeOpen);
+$("#smToggle").addEventListener("change",e=>{if(e.target.checked)shopModeOpen();else shopModeClose();setTimeout(()=>{e.target.checked=!$("#shopMode").classList.contains("hide")},0)});
 
 /* ---------- תאריכי תפוגה ---------- */
 const exps=()=>CFG.exp||[];
@@ -2275,6 +2485,18 @@ function planModal(){if(!LIST.some(x=>!x.done))return toast("הרשימה ריק
   draw()}
 $("#planBtn").addEventListener("click",planModal);
 
+/* ---------- כפתור סריקה מרכזי ---------- */
+$("#navScan").addEventListener("click",()=>{openModal(`<h2 style="margin:0 0 12px;text-align:center">📷 מה לסרוק?</h2>
+   <button class="sheetbtn" id="nsRec"><i>🧾</i><span><b>צילום קבלה</b><small>אחרי קנייה – נכנס לדוחות</small></span></button>
+   <button class="sheetbtn" id="nsList"><i>🛒</i><span><b>סריקת מוצר לרשימה</b><small>ברקוד של מוצר שנגמר בבית</small></span></button>
+   <button class="sheetbtn" id="nsPrice"><i>🔍</i><span><b>בדיקת מחיר</b><small>כמה עולה בכל רשת</small></span></button>
+   <button class="sheetbtn" id="nsDoc"><i>📄</i><span><b>רשימה מדף / צילום מסך</b><small>קריאת רשימת קניות מתמונה</small></span></button>
+   <button class="btn gray" data-close style="width:100%;margin-top:6px">ביטול</button>`);
+  $("#nsRec").onclick=()=>{closeModal();$('.tabs [data-tab="scan"]').click()};
+  $("#nsList").onclick=()=>{closeModal();$('.tabs [data-tab="list"]').click();$("#scanBc").click()};
+  $("#nsPrice").onclick=()=>{closeModal();$("#hCheck").click()};
+  $("#nsDoc").onclick=()=>{$('.tabs [data-tab="list"]').click();docModal()}});
+
 /* ---------- סיכום חודשי ---------- */
 const HMON=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const ymName=ym=>HMON[+ym.slice(5,7)-1]+" "+ym.slice(0,4);
@@ -2380,7 +2602,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261218-192001";
+const APP_VER="20261219-170047";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
