@@ -25,6 +25,9 @@ body{margin:0;font:17px/1.5 "Rubik","Segoe UI",Arial,sans-serif;background:var(-
 .pays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pays button{border:2px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:10px 4px;font-size:15px;font-weight:700;cursor:pointer}.pays button .e{display:block;font-size:24px}.pays button.on{color:#fff;border-color:transparent}.pays button.on[data-pay=cash]{background:#14a89b}.pays button.on[data-pay=credit]{background:#3a6fe0}.pays button.on[data-pay=voucher]{background:#e8890c}.pays.need button{border-color:#e63946}
 .paytag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff;margin-inline-start:6px}
 .paybox{margin-top:12px;border:2px solid var(--line);border-radius:16px;padding:10px 12px}.paybox h4{margin:0 0 8px;font-size:16px}.paybox .pr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.paybox .pr b{font-size:16px}.paybox .pr.all{border-bottom:0;font-size:17px;padding-top:8px}.paybox .pr.all b{font-size:20px}.paybox .dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:6px;vertical-align:-1px}
+.mclose{position:sticky;top:0;float:left;z-index:5;width:44px;height:44px;border-radius:50%;border:0;background:#2b2340;color:#fff;font-size:20px;font-weight:800;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;margin:-4px 0 4px 6px}
+.msnav{border:2px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:6px 10px;font-weight:700;font-size:14px;cursor:pointer}.msnav[disabled]{visibility:hidden}
+.msum h2{font-size:19px!important;white-space:nowrap}.msum .msnav{padding:5px 8px;font-size:13px}.msum>.row:first-of-type{flex-wrap:wrap!important;row-gap:8px}.msum>.row:first-of-type h2{order:-1;flex:1 1 100%!important;text-align:right!important;padding-left:50px}
 </style>
 </head>
 <body data-tab="home">
@@ -402,7 +405,7 @@ button[style*="background:#8338ec"],button[style*="background:#3a86ff"],.btn[sty
 .smunpl{margin-top:6px;font-size:14.5px;font-weight:800;background:rgba(255,255,255,.18);border-radius:10px;padding:5px 10px;display:inline-block}
 </style>
 <header class="top">
-  <button id="homeBack" type="button" class="tb hide" aria-label="חזרה למסך הבית">→ בית</button>
+  <button id="homeBack" type="button" class="tb hide" aria-label="חזרה למסך הקודם">→ חזרה</button>
   <h1 id="topTitle">🛒 הקניות שלי</h1>
   <button id="aboutBtn" type="button" class="tb" aria-label="אודות">ℹ️</button>
 </header>
@@ -702,9 +705,26 @@ window.imgNext=async function(im){const bc=im.dataset.bc,s=+im.dataset.s;im.data
   if(s===0){try{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(bc)}.json?fields=image_front_url,image_url`);const j=r.ok?await r.json():null;
     const u=j&&j.product&&(j.product.image_front_url||j.product.image_url);if(u){im.src=u;return}}catch(e){}}
   im.parentElement.classList.add("fail");im.remove()};
-const openModal=h=>{$("#modalBox").innerHTML=h;$("#modal").classList.remove("hide");
+/* ---------- ניווט אחורה (כפתור/החלקה של הטלפון) ---------- */
+let NAV_POP=false,NAV_IGN=0;
+function navPush(st){try{if(!NAV_POP)history.pushState({...st,d:((history.state&&history.state.d)||0)+1},"")}catch(e){}}
+function navDepth(){return (history.state&&history.state.d)||0}
+window.addEventListener("popstate",e=>{
+  if(NAV_IGN){NAV_IGN--;return}
+  const st=e.state||{tab:"home"};
+  if(!$("#modal").classList.contains("hide")){closeModal();if(st.modal)return}
+  else if(st.modal){try{history.back()}catch(x){}return}
+  if(document.getElementById("shopMode")&&!$("#shopMode").classList.contains("hide")&&typeof shopModeClose==="function"){try{shopModeClose()}catch(x){}}
+  const t=st.tab||"home";if(t!==CUR_TAB){NAV_POP=true;try{$(`.tabs [data-tab="${t}"]`).click()}finally{NAV_POP=false}}
+});
+try{history.replaceState({tab:"home"},"")}catch(e){}
+const openModal=h=>{const wasOpen=!$("#modal").classList.contains("hide");$("#modalBox").innerHTML=h;
+  $$("#modalBox button[data-close]").forEach(b=>{if(b.textContent.trim()==="✖")b.remove()});
+  $("#modalBox").insertAdjacentHTML("afterbegin",'<button type="button" class="mclose" data-close aria-label="סגירה">✖</button>');
+  $("#modal").classList.remove("hide");if(!wasOpen)navPush({tab:CUR_TAB,modal:1});
   if(IMG_NEXT){const b=IMG_NEXT;IMG_NEXT=null;const f=$("#modalBox").firstElementChild;if(f)f.insertAdjacentHTML("afterend",imgHtml(b))}};
-const closeModal=()=>{$("#modal").classList.add("hide");try{window._vStop&&window._vStop()}catch(e){}};
+const closeModal=()=>{$("#modal").classList.add("hide");try{window._vStop&&window._vStop()}catch(e){}
+  setTimeout(()=>{try{if($("#modal").classList.contains("hide")&&history.state&&history.state.modal){NAV_IGN++;history.back()}}catch(e){}},0)};
 $("#modal").addEventListener("click",e=>{const ipm=e.target.closest("[data-ipm]");if(ipm&&IP_X){myPriceModal(IP_X,ipm.dataset.ipm);return}if(e.target.id==="modal"||e.target.closest("[data-close]"))closeModal()});
 const ask=(q,yes="כן")=>new Promise(res=>{openModal(`<h2>${esc(q)}</h2><div class="row"><button class="btn pink" id="askY">${yes}</button><button class="btn gray" data-close>ביטול</button></div>`);
   $("#askY").onclick=()=>{closeModal();res(true)};});
@@ -843,7 +863,9 @@ function allLines(){const o=[];RECS.forEach(r=>(r.lines||[]).forEach(l=>o.push({
 /* ---------- טאבים ---------- */
 const TITLES={exp:"📅 תאריכי תפוגה",home:"🛒 הקניות שלי",list:"🛒 רשימת הקניות",scan:"📸 קבלה חדשה",report:"💰 ההוצאות שלי",usage:"📦 כמה אני קונה",products:"🏷️ מחירים",receipts:"🧾 הקבלות שלי",settings:"⚙️ הגדרות"};
 const GROUP={usage:"report",products:"report",receipts:"report",exp:"home"};let CUR_TAB="home";
-$$(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab,g=GROUP[t]||t;CUR_TAB=t;document.body.dataset.tab=t;
+$$(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=b.dataset.tab,g=GROUP[t]||t;
+  if(t!==CUR_TAB&&!NAV_POP){if(t==="home"){const d=navDepth();if(d>0){NAV_IGN++;try{history.go(-d)}catch(e){NAV_IGN--}}}else navPush({tab:t})}
+  CUR_TAB=t;document.body.dataset.tab=t;
   $$(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===g));
   $$("section").forEach(s=>s.classList.toggle("hide",s.id!=="tab-"+t));
   $$(".subnav button").forEach(x=>x.classList.toggle("on",x.dataset.go===t));
@@ -851,7 +873,7 @@ $$(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{const t=
   if(t==="home")renderHome();if(t==="exp")renderExp();if(t==="settings")renderAliases();scrollTo(0,0);
 }));
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){const b=$(`.tabs [data-tab="${g.dataset.go}"]`);if(b)b.click()}});
-$("#homeBack").addEventListener("click",()=>$('.tabs [data-tab="home"]').click());
+$("#homeBack").addEventListener("click",()=>{const st=history.state;if(st&&st.tab&&st.tab!=="home"&&history.length>1){try{history.back();return}catch(e){}}$('.tabs [data-tab="home"]').click()});
 $("#hCheck").addEventListener("click",()=>{$('.tabs [data-tab="products"]').click();$("#pScan").click()});
 function renderHome(){const h=new Date().getHours();
   $("#hiTxt").textContent=(h<5?"לילה טוב":h<12?"בוקר טוב":h<17?"צהריים טובים":h<21?"ערב טוב":"לילה טוב")+" 👋";
@@ -2571,7 +2593,7 @@ function monthText(d){const ch=d.prevT?((d.tot-d.prevT)/d.prevT*100):null;
     d.save>1?``:null,d.save>1?`💡 אפשר היה לחסוך עוד ${money(d.save)} בקנייה ברשת הזולה לכל מוצר${d.bestW?` (בעיקר ב${d.bestW[0]})`:""}`:null,``,`— מהאפליקציה "הקניות שלי" 🛒`].filter(x=>x!=null).join("\n")}
 function monthModal(ym){ym=ym||ymAdd(today().slice(0,7),new Date().getDate()<=5?-1:0);const d=monthData(ym),ch=d.prevT?((d.tot-d.prevT)/d.prevT*100):null;
   const hasPrev=allLines().some(l=>l.date<ym+"-01"),isNow=ym>=today().slice(0,7);
-  openModal(`<div class="msum"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><button class="btn gray small" id="msPrev" ${hasPrev?"":"disabled"} aria-label="חודש קודם">→</button><h2 style="margin:0;text-align:center;flex:1">📊 ${ymName(ym)}</h2><button class="btn gray small" id="msNext" ${isNow?"disabled":""} aria-label="חודש הבא">←</button></div>
+  openModal(`<div class="msum"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><button class="msnav" id="msPrev" ${hasPrev?"":"disabled"} aria-label="חודש קודם">→ ${HMON[+ymAdd(ym,-1).slice(5,7)-1]}</button><h2 style="margin:0;text-align:center;flex:1">📊 ${ymName(ym)}</h2><button class="msnav" id="msNext" ${isNow?"disabled":""} aria-label="חודש הבא">${HMON[+ymAdd(ym,1).slice(5,7)-1]} ←</button></div>
    ${!d.L.length?'<div class="empty">אין קניות בחודש הזה</div>':`
    <div class="kpis"><div class="kpi k1"><span>💰 סה״כ</span><b>${money(d.tot)}</b>${ch!=null?`<small style="display:block;font-weight:700">${ch>0?"▲":"▼"} ${Math.abs(ch).toFixed(0)}% מחודש קודם</small>`:""}</div>
     <div class="kpi k2"><span>🧾 קניות</span><b>${d.recs}</b></div>
@@ -2655,7 +2677,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261223-185312";
+const APP_VER="20261223-190040";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
