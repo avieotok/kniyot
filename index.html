@@ -24,6 +24,7 @@ body{margin:0;font:17px/1.5 "Rubik","Segoe UI",Arial,sans-serif;background:var(-
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .pays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pays button{border:2px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:10px 4px;font-size:15px;font-weight:700;cursor:pointer}.pays button .e{display:block;font-size:24px}.pays button.on{color:#fff;border-color:transparent}.pays button.on[data-pay=cash]{background:#14a89b}.pays button.on[data-pay=credit]{background:#3a6fe0}.pays button.on[data-pay=voucher]{background:#e8890c}.pays.need button{border-color:#e63946}
 .paytag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff;margin-inline-start:6px}
+.paybox{margin-top:12px;border:2px solid var(--line);border-radius:16px;padding:10px 12px}.paybox h4{margin:0 0 8px;font-size:16px}.paybox .pr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}.paybox .pr b{font-size:16px}.paybox .pr.all{border-bottom:0;font-size:17px;padding-top:8px}.paybox .pr.all b{font-size:20px}.paybox .dot{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:6px;vertical-align:-1px}
 </style>
 </head>
 <body data-tab="home">
@@ -549,6 +550,7 @@ button[style*="background:#8338ec"],button[style*="background:#3a86ff"],.btn[sty
         <div class="kpi k3"><span id="kProdL">מוצר הכי יקר</span><b id="kProd">0</b><small id="kProdN"></small></div>
         <div class="kpi k2"><span>סלי קניות</span><b id="kRec">0</b></div>
       </div>
+      <div id="payBox" class="paybox"></div>
       <button class="linkbtn" id="repSum" type="button" style="margin-top:12px;box-shadow:none">📊 סיכום חודשי לווטסאפ ‹</button>
       <details class="sub"><summary>🔎 סינון לפי תאריכים, מוצר או קטגוריה</summary>
       <div class="row">
@@ -904,9 +906,16 @@ function donutHtml(cm,net){const E=Object.entries(cm).filter(e=>e[1]>0).sort((a,
   const R=42,C=2*Math.PI*R;let off=0;const seg=top.map(([c,v],i)=>{const len=v/net*C,col=c==="אחר"?"#cbd2d9":DONUT_COL[i];const g=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${col}" stroke-width="18" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;return g}).join("");
   return `<div class="donut"><div class="dleg">${top.map(([c,v],i)=>`<div><i style="background:${c==="אחר"?"#cbd2d9":DONUT_COL[i]}"></i><span>${esc(c)}</span><b>${Math.round(v/net*100)}%</b></div>`).join("")}</div>
     <div class="dsvg"><svg viewBox="0 0 120 120" role="img" aria-label="התפלגות הוצאות לפי קטגוריה"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--line)" stroke-width="18"/>${seg}</svg><div class="dc"><b>${money(net).replace(/\.\d\d$/,"")}</b><small>סה״כ</small></div></div></div>`}
+function renderPayBox(L,net){const RP={};RECS.forEach(r=>RP[r.id]=r.pay||"");const g={};
+  L.forEach(l=>{const k=PAYS[RP[l.rid]]?RP[l.rid]:"none",x=g[k]||(g[k]={v:0,r:new Set()});x.v+=lineNet(l);x.r.add(l.rid)});
+  if(!L.length){$("#payBox").innerHTML="";return}
+  const row=(k,e,t,c)=>{const x=g[k]||{v:0,r:new Set()};const n=x.r.size;return `<div class="pr"><span><span class="dot" style="background:${c}"></span>${e} ${t} <small style="color:var(--muted)">· ${n} ${n===1?"קנייה":"קניות"}</small></span><b>${money(x.v)}${net?` <small style="color:var(--muted);font-weight:600">${(x.v/net*100).toFixed(0)}%</small>`:""}</b></div>`};
+  $("#payBox").innerHTML=`<h4>💳 לפי אופן תשלום</h4>`+["cash","credit","voucher"].map(k=>row(k,...PAYS[k])).join("")+(g.none?row("none","❔","לא סומן","#9aa0a6"):"")+
+    `<div class="pr all"><span>💰 סה״כ כללי</span><b>${money(net)}</b></div>`}
 function renderReport(){try{fillRange()}catch(e){}
   const L=filtered(),f=$("#fFrom").value,t=$("#fTo").value;
   const net=L.reduce((s,l)=>s+lineNet(l),0),disc=L.reduce((s,l)=>s+(+l.disc||0),0);
+  try{renderPayBox(L,net)}catch(e){}
   $("#kTotal").textContent=money(net);const nR=new Set(L.map(l=>l.rid)).size;$("#kRec").textContent=nR+(nR===1?" קנייה":" קניות");
   try{const mon=f&&f.endsWith("-01")&&t&&f.slice(0,7)===t.slice(0,7),days=f&&t?Math.round((new Date(t)-new Date(f))/864e5)+1:0;
     const pf=mon?ymAdd(f.slice(0,7),-1)+"-01":days?addDays(f,-days):"",pt=mon?addDays(f,-1):days?addDays(f,-1):"";
@@ -2646,7 +2655,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261223-184559";
+const APP_VER="20261223-185312";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
