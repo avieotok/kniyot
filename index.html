@@ -2548,12 +2548,16 @@ function monthData(ym){const L=allLines().filter(l=>l.date.startsWith(ym)),tot=L
   let save=0,saveN=0;const where={};
   L.forEach(l=>{const g=pdbGet(l.bc),q=+l.qty||1;if(!g||!g.min||skipItem(l.name))return;const d=lineNet(l)-g.min.p*q;if(d>0.05){save+=d;saveN++;const c=short(g.min.chain);where[c]=(where[c]||0)+d}});
   const bestW=Object.entries(where).sort((a,b)=>b[1]-a[1])[0];
-  return {ym,L,tot,prevT,disc,recs,cats,top,save,saveN,bestW,budget:+CFG.budget||0}}
+  const RP={};RECS.forEach(r=>RP[r.id]=r.pay||"");const pays={};
+  L.forEach(l=>{const k=PAYS[RP[l.rid]]?RP[l.rid]:"none",g=pays[k]||(pays[k]={v:0,r:new Set()});g.v+=lineNet(l);g.r.add(l.rid)});
+  const payList=["cash","credit","voucher","none"].filter(k=>pays[k]).map(k=>({k,v:pays[k].v,n:pays[k].r.size,e:k==="none"?"❔":PAYS[k][0],t:k==="none"?"לא סומן":PAYS[k][1],c:k==="none"?"#9aa0a6":PAYS[k][2]}));
+  return {ym,L,tot,prevT,disc,recs,cats,top,save,saveN,bestW,payList,budget:+CFG.budget||0}}
 function monthText(d){const ch=d.prevT?((d.tot-d.prevT)/d.prevT*100):null;
   return [`📊 סיכום קניות – ${ymName(d.ym)}`,``,`💰 סה״כ: ${money(d.tot)} (${d.recs} קניות)`,
     ch!=null?`${ch>0?"📈":"📉"} לעומת ${HMON[+ymAdd(d.ym,-1).slice(5,7)-1]}: ${ch>0?"+":""}${ch.toFixed(0)}% (${money(d.prevT)})`:null,
     d.budget?(d.tot<=d.budget?`🎯 תקציב: נשארו ${money(d.budget-d.tot)} מתוך ${money(d.budget)} ✅`:`🎯 תקציב: חריגה של ${money(d.tot-d.budget)} ⚠️`):null,
-    d.disc?`🎁 חסכתי בהנחות: ${money(d.disc)}`:null,``,`🎨 לאן הלך הכסף:`,...d.cats.slice(0,5).map(([c,v])=>`• ${c}: ${money(v)} (${(v/d.tot*100).toFixed(0)}%)`),``,
+    d.disc?`🎁 חסכתי בהנחות: ${money(d.disc)}`:null,
+    d.payList.length?``:null,d.payList.length?`💳 איך שילמתי:`:null,...d.payList.map(p=>`${p.e} ${p.t}: ${money(p.v)} (${p.n} ${p.n===1?"קנייה":"קניות"})`),``,`🎨 לאן הלך הכסף:`,...d.cats.slice(0,5).map(([c,v])=>`• ${c}: ${money(v)} (${(v/d.tot*100).toFixed(0)}%)`),``,
     `🏆 המוצרים היקרים בחודש:`,...d.top.map((p,i)=>`${i+1}. ${p.name} – ${money(p.net)}`),
     d.save>1?``:null,d.save>1?`💡 אפשר היה לחסוך עוד ${money(d.save)} בקנייה ברשת הזולה לכל מוצר${d.bestW?` (בעיקר ב${d.bestW[0]})`:""}`:null,``,`— מהאפליקציה "הקניות שלי" 🛒`].filter(x=>x!=null).join("\n")}
 function monthModal(ym){ym=ym||ymAdd(today().slice(0,7),new Date().getDate()<=5?-1:0);const d=monthData(ym),ch=d.prevT?((d.tot-d.prevT)/d.prevT*100):null;
@@ -2565,6 +2569,9 @@ function monthModal(ym){ym=ym||ymAdd(today().slice(0,7),new Date().getDate()<=5?
     <div class="kpi k4"><span>🎁 הנחות</span><b>${money(d.disc)}</b></div>
     <div class="kpi k3"><span>💡 אפשר לחסוך</span><b>${money(d.save)}</b></div></div>
    ${d.budget?`<div style="margin-top:10px;font-weight:700">${d.tot<=d.budget?`🎯 נשארו ${money(d.budget-d.tot)} מהתקציב ✅`:`🎯 חריגה מהתקציב: ${money(d.tot-d.budget)} ⚠️`}</div>`:""}
+   <h3>💳 איך שילמתי</h3><div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin:4px 0 8px">${d.payList.map(p=>`<div style="width:${p.v/d.tot*100}%;background:${p.c}"></div>`).join("")}</div>
+   ${d.payList.map(p=>`<div class="li"><span class="nm"><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:${p.c}"></span> ${p.e} ${p.t} <small style="color:var(--muted)">· ${p.n} ${p.n===1?"קנייה":"קניות"}</small></span><b>${money(p.v)} <small style="color:var(--muted)">${(p.v/d.tot*100).toFixed(0)}%</small></b></div>`).join("")}
+   ${d.payList.some(p=>p.k==="none")?'<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">❔ "לא סומן" = קבלות ישנות. אפשר לסמן להן אופן תשלום ב־🧾 קבלות ← 👁️ פירוט.</p>':""}
    <h3>🎨 לאן הלך הכסף</h3>${d.cats.slice(0,5).map(([c,v])=>`<div class="li"><span class="nm"><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:${CATS[c]||"#999"}"></span> ${esc(c)}</span><b>${money(v)} <small style="color:var(--muted)">${(v/d.tot*100).toFixed(0)}%</small></b></div>`).join("")}
    <h3>🏆 המוצרים היקרים בחודש</h3>${d.top.map((p,i)=>`<div class="li"><span class="nm">${i+1}. ${esc(p.name)}</span><b>${money(p.net)}</b></div>`).join("")}
    ${d.save>1?`<div class="promo" style="margin-top:12px">💡 בקנייה ברשת הזולה לכל מוצר היית חוסך <b>${money(d.save)}</b>${d.bestW?` – בעיקר ב${esc(d.bestW[0])}`:""}</div>`:""}`}
@@ -2639,7 +2646,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261223-184519";
+const APP_VER="20261223-184559";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
