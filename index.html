@@ -22,6 +22,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;font:17px/1.5 "Rubik","Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pays button{border:2px solid var(--line);background:var(--card);color:inherit;border-radius:14px;padding:10px 4px;font-size:15px;font-weight:700;cursor:pointer}.pays button .e{display:block;font-size:24px}.pays button.on{color:#fff;border-color:transparent}.pays button.on[data-pay=cash]{background:#14a89b}.pays button.on[data-pay=credit]{background:#3a6fe0}.pays button.on[data-pay=voucher]{background:#e8890c}.pays.need button{border-color:#e63946}
+.paytag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff;margin-inline-start:6px}
 </style>
 </head>
 <body data-tab="home">
@@ -967,7 +969,7 @@ function renderReceipts(){
   const R=RECS.slice().sort((a,b)=>b.date.localeCompare(a.date));
   $("#recList").innerHTML=R.map(r=>{const net=r.lines.reduce((s,l)=>s+lineNet(l),0);
     return `<div class="card" style="border:2px solid var(--line);box-shadow:none"><div class="row" style="justify-content:space-between;align-items:center">
-    <div><b style="font-size:17px">🧾 ${fmtD(r.date)}</b> · ${esc(r.store)}<br><span style="color:var(--muted);font-size:13px">${r.lines.length} שורות${r.receiptTotal?" · בקבלה: "+money(r.receiptTotal):""}</span></div>
+    <div><b style="font-size:17px">🧾 ${fmtD(r.date)}</b> · ${esc(r.store)}${payTag(r.pay)}<br><span style="color:var(--muted);font-size:13px">${r.lines.length} שורות${r.receiptTotal?" · בקבלה: "+money(r.receiptTotal):""}</span></div>
     <div class="tot">${money(net)}</div><div class="row" style="gap:6px"><button class="btn small" data-view="${esc(r.id)}">👁️ פירוט</button><button class="btn orange small" data-oc="${esc(r.id)}">🔎 בדוק חיוב</button><button class="btn pink small" data-del="${esc(r.id)}">🗑️</button></div></div></div>`}).join("")||'<div class="empty">אין קבלות עדיין – צלם את הראשונה 📸</div>';
 }
 $("#recList").addEventListener("click",async e=>{
@@ -976,17 +978,22 @@ $("#recList").addEventListener("click",async e=>{
   if(v){const r=RECS.find(x=>x.id===v.dataset.view);openModal(`<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🧾 ${fmtD(r.date)} – ${esc(r.store)}</h2><button class="btn gray small" data-close>✖</button></div>
     <table class="tbl" style="margin-top:10px"><thead><tr><th>מוצר</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>${r.lines.map(l=>`<tr><td>${esc(l.name)}<br><span class="bc">${esc(l.bc)}</span></td><td>${qtyTxt(l)}</td><td>${money(l.price)}</td><td>${money(lineNet(l))}${l.disc?`<br><span class="down" style="font-size:12px">הנחה ${money(l.disc)}</span>`:""}</td></tr>`).join("")}</tbody></table>
     <p class="tot">סה״כ: ${money(r.lines.reduce((s,l)=>s+lineNet(l),0))}</p>
+    <p style="margin:10px 0 0;font-weight:700">💰 אופן תשלום${r.pay?"":' <span class="paynote" style="color:var(--muted);font-weight:400;font-size:13px">(לא נבחר – לחץ לבחירה)</span>'}</p><div data-payrec="${esc(r.id)}">${payBtns(r.pay,false)}</div>
     ${overchargeHtml(r)}
     ${receiptCompare(r)}
     ${(r.photos||[]).length?`<h3>📷 תמונות הקבלה</h3><div class="thumbs" style="justify-content:flex-start">${r.photos.filter(id=>/^[A-Za-z0-9_-]+$/.test(id)).map(id=>`<a href="/_blob/${id}" target="_blank" rel="noopener"><img src="/_blob/${id}" alt="תמונת קבלה" style="width:90px;height:120px;border-color:var(--line)"></a>`).join("")}</div>`:""}`)}
   if(d&&await ask("למחוק את הקבלה הזאת?","🗑️ מחק")){await delRecDb(d.dataset.del);toast("הקבלה נמחקה")}
 });
 
+$("#modalBox").addEventListener("click",async e=>{const b=e.target.closest("[data-payrec] [data-pay]");if(!b)return;
+  const box=b.closest("[data-payrec]"),r=RECS.find(x=>x.id===box.dataset.payrec);if(!r)return;
+  const rec={...r,pay:b.dataset.pay};box.innerHTML=payBtns(rec.pay,false);const pn=$("#modalBox .paynote");if(pn)pn.remove();
+  try{await putRec(rec);toast("✅ נשמר: "+PAYS[rec.pay][1])}catch(err){toast("⚠️ לא נשמר, נסה שוב")}});
 /* ---------- צילום וניתוח קבלה ---------- */
 let photos=[],sample=null,aiImages=false;
 const PROMPT=known=>`You read photos of an Israeli supermarket receipt (Hebrew). The photos may be several parts of ONE long receipt and may overlap: merge them in order and never count an overlapping line twice.
 Return ONLY a JSON object, no other text:
-{"date":"YYYY-MM-DD","store":"store name and branch","receiptTotal":number,"lines":[[barcode,name,category,qty,unit,unitPrice,discount], ...]}
+{"date":"YYYY-MM-DD","store":"store name and branch","receiptTotal":number,"pay":"cash|credit|voucher|","lines":[[barcode,name,category,qty,unit,unitPrice,discount], ...]}
 Rules:
 - One array per product line. barcode = the number printed on the line (string). name = the Hebrew product name as printed.
 - Weighed items (ק"ג with "X"): unit "ק״ג", qty = kg, unitPrice = price per kg. Otherwise unit "יח׳"; for "4 X 2.90" qty=4 unitPrice=2.90.
@@ -995,6 +1002,7 @@ Rules:
 - Bottle deposit (פיקדון) and bags are products like any other.
 - category must be exactly one of: ${Object.keys(CATS).join(" | ")}.
 - receiptTotal = the "לתשלום" amount.
+- pay = how it was paid, from the payment section: "cash" (מזומן), "credit" (אשראי / כרטיס / ויזה / ישראכרט), "voucher" (תו קנייה / שובר / תו שי). If unclear, "".
 - CHECK: sum of (qty*unitPrice − discount) must equal receiptTotal within 0.05. If not, re-read the unclear lines and fix them before answering.
 ${known.length?"Known products (barcode → name | category). Reuse exactly these names and categories when the barcode matches:\n"+known.join("\n"):""}`;
 function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
@@ -1036,24 +1044,30 @@ $("#scanBtn").addEventListener("click",async()=>{
     $("#scanMsg").textContent=e&&e.code==="rate_limited"?"⏳ יותר מדי בקשות – נסה שוב בעוד דקה":e&&e.code==="not_granted"?"⚠️ צריך לאשר ל־Claude לקרוא את התמונות":e&&e.api?e.api:"⚠️ לא הצלחתי לקרוא את הקבלה. נסה תמונות חדות יותר, ישרות ובתאורה טובה.";
   }finally{btn.disabled=false}
 });
+const PAYS={cash:["💵","מזומן","#14a89b"],credit:["💳","אשראי","#3a6fe0"],voucher:["🎟️","תו קנייה","#e8890c"]};
+const payBtns=(cur,need)=>`<div class="pays${need?" need":""}">${Object.entries(PAYS).map(([k,[e,t]])=>`<button type="button" data-pay="${k}" class="${cur===k?"on":""}"><span class="e">${e}</span>${t}</button>`).join("")}</div>`;
+const payTag=p=>PAYS[p]?`<span class="paytag" style="background:${PAYS[p][2]}">${PAYS[p][0]} ${PAYS[p][1]}</span>`:"";
 function preview(d){
   const lines=(d.lines||[]).map(fromArr).map(cleanLine).filter(l=>l.name);
-  let date=/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")?d.date:today();
+  let date=/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")?d.date:today(),pay=PAYS[d.pay]?d.pay:"",needPay=false;
   const draw=()=>{
     const sum=r2(lines.reduce((s,l)=>s+lineNet(l),0)),rt=+d.receiptTotal||0,ok=!rt||Math.abs(sum-rt)<0.06;
     openModal(`<h2 style="margin-top:0">${esc(d._title||"🤖 זה מה שקראתי")}</h2>
     <div class="row"><label>תאריך<input type="date" id="pvDate" value="${esc(date)}"></label><label>חנות<input id="pvStore" value="${esc(d.store||"")}"></label></div>
+    <p style="margin:12px 0 0;font-weight:700">💰 איך שילמת?${needPay?' <span style="color:#e63946">– בחר אופן תשלום</span>':""}${pay&&d.pay===pay&&!d._payTouched?' <span style="color:var(--muted);font-weight:400;font-size:13px">(זוהה מהקבלה – אפשר לשנות)</span>':""}</p>${payBtns(pay,needPay)}
     <p style="font-size:18px;font-weight:700;margin:12px 0;color:${ok?"#14a89b":"#e63946"}">${ok?"✅":"⚠️"} סה״כ שורות: ${money(sum)}${rt?" · בקבלה: "+money(rt):""}${ok?"":" – יש הפרש, בדוק את השורות"}</p>
     <div class="scroll" style="max-height:48vh"><table class="tbl"><thead><tr><th>מוצר</th><th>כמות</th><th>מחיר</th><th>סה״כ</th><th></th></tr></thead><tbody>
     ${lines.map((l,i)=>`<tr><td>${esc(l.name)}<br><span class="bc">${esc(l.bc)}</span> ${chip(l.cat)}</td><td>${qtyTxt(l)}</td><td>${money(l.price)}</td><td>${money(lineNet(l))}${l.disc?`<br><span class="down" style="font-size:12px">הנחה ${money(l.disc)}</span>`:""}</td><td><button class="btn gray small" data-rm="${i}">✖</button></td></tr>`).join("")}</tbody></table></div>
     <div class="row" style="margin-top:14px"><button class="btn green" id="pvSave" style="flex:1">💾 שמור את הקבלה (${lines.length} שורות)</button><button class="btn gray" data-close>ביטול</button></div>`);
     $("#pvDate").onchange=e=>date=e.target.value;$("#pvStore").oninput=e=>d.store=e.target.value;
+    $$(".pays [data-pay]").forEach(b=>b.onclick=()=>{pay=b.dataset.pay;d._payTouched=true;needPay=false;draw()});
     $$("[data-rm]").forEach(b=>b.onclick=()=>{lines.splice(+b.dataset.rm,1);draw()});
     $("#pvSave").onclick=async()=>{
+      if(!pay){needPay=true;draw();toast("💰 בחר איך שילמת: מזומן, אשראי או תו קנייה");return}
       const net=r2(lines.reduce((s,l)=>s+lineNet(l),0));
       if(RECS.some(x=>x.date===date&&Math.abs(r2(x.lines.reduce((s,l)=>s+lineNet(l),0))-net)<0.05)&&!(await ask("כבר יש קבלה עם אותו תאריך וסכום. לשמור בכל זאת?","שמור")))return;
       const sv=$("#pvSave");sv.disabled=true;sv.textContent="שומר…";
-      const rec={id:"r"+Date.now(),date,store:(d.store||"").trim()||"ללא שם",receiptTotal:+d.receiptTotal||null,lines,photos:[]};
+      const rec={id:"r"+Date.now(),date,store:(d.store||"").trim()||"ללא שם",receiptTotal:+d.receiptTotal||null,pay,lines,photos:[]};
       if(assets){for(const b of photos){try{rec.photos.push((await assets.upload(b,{type:"image/jpeg"})).id)}catch(e){}}}
       const rises=risesFor(rec);
       try{await putRec(rec);closeModal();$("#clearPick").click();setRange("all");afterSave(rec,rises)}catch(e){sv.disabled=false;sv.textContent="💾 נסה שוב"}
@@ -2625,7 +2639,7 @@ $("#uAllWa").addEventListener("click",()=>{const P=period(),A=usageAll().sort((a
   waShare("צריכה לפי מוצר",`📦 *צריכה לפי מוצר*\n${fmtD(P.f)} עד ${fmtD(P.t)}\n💰 סה״כ: ${money(A.reduce((s,g)=>s+g.net,0))}\n\n`+A.slice(0,25).map((g,i)=>`${i+1}. ${g.name}: ${fmtQ(g.qty,g.unit)} – ${money(g.net)}`).join("\n"))});
 
 /* ---------- עדכון גרסה מיידי (GitHub) ---------- */
-const APP_VER="20261219-172721";
+const APP_VER="20261223-184519";
 async function checkVersion(){
   if(inClaude||location.protocol!=="https:")return;
   try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
